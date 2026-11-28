@@ -1,6 +1,4 @@
-from pathlib import Path
-
-code = r'''const {
+const {
   Client,
   GatewayIntentBits,
   REST,
