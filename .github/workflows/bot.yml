@@ -4,9 +4,13 @@ name: Lisboa RP Bot
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   start:
     runs-on: ubuntu-latest
+
     steps:
       - name: Obter código
         uses: actions/checkout@v4
@@ -25,3 +29,5 @@ jobs:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           CLIENT_ID: ${{ secrets.CLIENT_ID }}
           GUILD_ID: ${{ secrets.GUILD_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
