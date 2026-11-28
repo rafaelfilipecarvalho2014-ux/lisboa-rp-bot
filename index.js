@@ -12,6 +12,7 @@ const {
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
+  UserSelectMenuBuilder,
   PermissionFlagsBits
 } = require('discord.js');
 
@@ -390,7 +391,6 @@ function registarTransacao(tipo, origem, destino, valor, descricao) {
     data: new Date().toISOString()
   });
 
-  // Limite para o ficheiro não crescer indefinidamente.
   banco.transacoes = banco.transacoes.slice(0, 500);
 }
 
@@ -583,9 +583,9 @@ async function publicarBanco(interaction) {
     'Bem-vindo ao banco oficial do Lisboa RP!\n\n' +
     '💶 Consulta o teu saldo.\n' +
     '💸 Transfere dinheiro para outros membros.\n' +
-    '💼 Trabalha para receber o salário do teu cargo.\n' +
+    '💳 Recebe o pagamento do teu cargo.\n' +
     '📜 Consulta o histórico das tuas transações.\n\n' +
-    'Os salários são disponibilizados de **36 em 36 horas**.'
+    'Os pagamentos são disponibilizados de **36 em 36 horas**.'
   );
 
   const botoes = new ActionRowBuilder().addComponents(
@@ -602,9 +602,9 @@ async function publicarBanco(interaction) {
       .setStyle(ButtonStyle.Success),
 
     new ButtonBuilder()
-      .setCustomId('banco_trabalhar')
-      .setLabel('Trabalhar')
-      .setEmoji('💼')
+      .setCustomId('banco_pagamento')
+      .setLabel('Pagamento')
+      .setEmoji('💳')
       .setStyle(ButtonStyle.Secondary),
 
     new ButtonBuilder()
@@ -643,21 +643,49 @@ async function consultarSaldo(interaction) {
 }
 
 // =====================================
-// TRANSFERÊNCIAS
+// TRANSFERÊNCIAS — SELETOR DE MEMBROS
 // =====================================
 
 async function abrirTransferencia(interaction) {
-  const modal = new ModalBuilder()
-    .setCustomId('banco_modal_transferir')
-    .setTitle('Transferência bancária');
+  const seletor = new UserSelectMenuBuilder()
+    .setCustomId('banco_selecionar_destinatario')
+    .setPlaceholder('Escolhe o membro que vai receber o dinheiro')
+    .setMinValues(1)
+    .setMaxValues(1);
 
-  const destinatario = new TextInputBuilder()
-    .setCustomId('destinatario')
-    .setLabel('ID ou menção do destinatário')
-    .setPlaceholder('Ex.: 123456789012345678')
-    .setStyle(TextInputStyle.Short)
-    .setRequired(true)
-    .setMaxLength(30);
+  const linha = new ActionRowBuilder().addComponents(seletor);
+
+  await interaction.reply({
+    content: '💸 **TRANSFERÊNCIA BANCÁRIA**\n\nEscolhe o membro do servidor para quem queres transferir dinheiro:',
+    components: [linha],
+    ephemeral: true
+  });
+}
+
+async function abrirFormularioValor(interaction) {
+  const destinatarioId = interaction.values[0];
+
+  if (destinatarioId === interaction.user.id) {
+    return interaction.reply({
+      content: '❌ Não podes transferir dinheiro para ti próprio.',
+      ephemeral: true
+    });
+  }
+
+  const destinatario = await interaction.guild.members
+    .fetch(destinatarioId)
+    .catch(() => null);
+
+  if (!destinatario || destinatario.user.bot) {
+    return interaction.reply({
+      content: '❌ Não encontrei um membro válido.',
+      ephemeral: true
+    });
+  }
+
+  const modal = new ModalBuilder()
+    .setCustomId(`banco_modal_transferir_${destinatarioId}`)
+    .setTitle('Transferência bancária');
 
   const valor = new TextInputBuilder()
     .setCustomId('valor')
@@ -668,7 +696,6 @@ async function abrirTransferencia(interaction) {
     .setMaxLength(15);
 
   modal.addComponents(
-    new ActionRowBuilder().addComponents(destinatario),
     new ActionRowBuilder().addComponents(valor)
   );
 
@@ -676,50 +703,53 @@ async function abrirTransferencia(interaction) {
 }
 
 async function processarTransferencia(interaction) {
-  const texto = interaction.fields.getTextInputValue('destinatario').trim();
+  const destinatarioId = interaction.customId.replace(
+    'banco_modal_transferir_',
+    ''
+  );
+
   const valorTexto = interaction.fields.getTextInputValue('valor').trim();
+  const valor = Number(valorTexto);
 
-  const idDestinatario = texto.replace(/[<@!>]/g, '');
-
-  if (!/^\d{17,20}$/.test(idDestinatario)) {
+  if (!/^\d{17,20}$/.test(destinatarioId)) {
     return interaction.reply({
-      content: 'Indica um ID ou uma menção válida.',
+      content: '❌ Destinatário inválido.',
       ephemeral: true
     });
   }
-
-  const valor = Number(valorTexto);
 
   if (!Number.isSafeInteger(valor) || valor <= 0) {
     return interaction.reply({
-      content: 'Indica um valor inteiro válido superior a 0€.',
+      content: '❌ Indica um valor inteiro válido superior a 0€.',
       ephemeral: true
     });
   }
 
-  if (idDestinatario === interaction.user.id) {
+  if (destinatarioId === interaction.user.id) {
     return interaction.reply({
-      content: 'Não podes transferir dinheiro para ti próprio.',
+      content: '❌ Não podes transferir dinheiro para ti próprio.',
       ephemeral: true
     });
   }
 
-  const destinatario = await client.users.fetch(idDestinatario).catch(() => null);
+  const membro = await interaction.guild.members
+    .fetch(destinatarioId)
+    .catch(() => null);
 
-  if (!destinatario || destinatario.bot) {
+  if (!membro || membro.user.bot) {
     return interaction.reply({
-      content: 'Não encontrei um membro válido para receber o dinheiro.',
+      content: '❌ Não encontrei um membro válido.',
       ephemeral: true
     });
   }
 
   await executarComBanco(async () => {
     const origem = obterConta(interaction.user.id);
-    const destino = obterConta(destinatario.id);
+    const destino = obterConta(destinatarioId);
 
     if (origem.saldo < valor) {
       return interaction.reply({
-        content: '❌ Não tens saldo suficiente para essa transferência.',
+        content: '❌ Não tens saldo suficiente.',
         ephemeral: true
       });
     }
@@ -732,7 +762,7 @@ async function processarTransferencia(interaction) {
     registarTransacao(
       'Transferência',
       interaction.user.id,
-      destinatario.id,
+      destinatarioId,
       valor,
       'Transferência entre membros'
     );
@@ -748,9 +778,9 @@ async function processarTransferencia(interaction) {
       embeds: [
         criarEmbed(
           '✅ TRANSFERÊNCIA CONCLUÍDA',
-          `**Destinatário:** ${destinatario}\n` +
+          `**Destinatário:** ${membro.user}\n` +
           `**Valor:** ${valor.toLocaleString('pt-PT')}€\n\n` +
-          `**Saldo restante:** ${origem.saldo.toLocaleString('pt-PT')}€`,
+          `**Saldo restante:** ${banco.membros[interaction.user.id].saldo.toLocaleString('pt-PT')}€`,
           '#168653'
         )
       ],
@@ -760,10 +790,10 @@ async function processarTransferencia(interaction) {
 }
 
 // =====================================
-// TRABALHAR E RECEBER SALÁRIO
+// PAGAMENTO E RECEBIMENTO DE SALÁRIO
 // =====================================
 
-async function trabalhar(interaction) {
+async function receberPagamento(interaction) {
   await executarComBanco(async () => {
     const membro = await interaction.guild.members.fetch(interaction.user.id);
 
@@ -773,7 +803,7 @@ async function trabalhar(interaction) {
 
     if (cargosElegiveis.length === 0) {
       return interaction.reply({
-        content: '❌ Não tens nenhum cargo com salário associado.',
+        content: '❌ Não tens nenhum cargo com pagamento associado.',
         ephemeral: true
       });
     }
@@ -789,7 +819,7 @@ async function trabalhar(interaction) {
       const minutos = Math.ceil((tempoRestante % 3600000) / 60000);
 
       return interaction.reply({
-        content: `⏳ Já recebeste o teu salário. Volta daqui a **${horas}h ${minutos}min**.`,
+        content: `⏳ Já recebeste o teu pagamento. Volta daqui a **${horas}h ${minutos}min**.`,
         ephemeral: true
       });
     }
@@ -800,11 +830,11 @@ async function trabalhar(interaction) {
     conta.ultimoSalario = agora;
 
     registarTransacao(
-      'Salário',
+      'Pagamento',
       'BANCO',
       interaction.user.id,
       salario.valor,
-      `Salário de ${salario.nome}`
+      `Pagamento de ${salario.nome}`
     );
 
     try {
@@ -817,11 +847,11 @@ async function trabalhar(interaction) {
     await interaction.reply({
       embeds: [
         criarEmbed(
-          '💼 SALÁRIO RECEBIDO',
+          '💳 PAGAMENTO RECEBIDO',
           `**Cargo:** ${salario.nome}\n` +
-          `**Salário:** ${salario.valor.toLocaleString('pt-PT')}€\n\n` +
-          `**Novo saldo:** ${conta.saldo.toLocaleString('pt-PT')}€\n\n` +
-          'Podes voltar a receber o salário daqui a 36 horas.',
+          `**Pagamento:** ${salario.valor.toLocaleString('pt-PT')}€\n\n` +
+          `**Novo saldo:** ${banco.membros[interaction.user.id].saldo.toLocaleString('pt-PT')}€\n\n` +
+          'Podes voltar a receber o pagamento daqui a 36 horas.',
           '#168653'
         )
       ],
@@ -877,6 +907,7 @@ async function consultarHistorico(interaction) {
 
 client.on('interactionCreate', async interaction => {
   try {
+    // AUTOCOMPLETE
     if (interaction.isAutocomplete()) {
       if (interaction.commandName === 'multar') {
         await tratarAutocomplete(interaction);
@@ -884,6 +915,7 @@ client.on('interactionCreate', async interaction => {
       return;
     }
 
+    // BOTÕES
     if (interaction.isButton()) {
       switch (interaction.customId) {
         case 'pedir_atualizacao':
@@ -898,8 +930,8 @@ client.on('interactionCreate', async interaction => {
           await abrirTransferencia(interaction);
           break;
 
-        case 'banco_trabalhar':
-          await trabalhar(interaction);
+        case 'banco_pagamento':
+          await receberPagamento(interaction);
           break;
 
         case 'banco_historico':
@@ -909,17 +941,27 @@ client.on('interactionCreate', async interaction => {
       return;
     }
 
+    // SELETOR DE MEMBROS
+    if (interaction.isUserSelectMenu()) {
+      if (interaction.customId === 'banco_selecionar_destinatario') {
+        await abrirFormularioValor(interaction);
+      }
+      return;
+    }
+
+    // FORMULÁRIOS
     if (interaction.isModalSubmit()) {
       if (interaction.customId === 'formulario_atualizacao') {
         await receberPedido(interaction);
       }
 
-      if (interaction.customId === 'banco_modal_transferir') {
+      if (interaction.customId.startsWith('banco_modal_transferir_')) {
         await processarTransferencia(interaction);
       }
       return;
     }
 
+    // COMANDOS
     if (!interaction.isChatInputCommand()) return;
 
     switch (interaction.commandName) {
