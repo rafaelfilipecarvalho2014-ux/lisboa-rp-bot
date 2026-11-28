@@ -13,7 +13,8 @@ const {
   TextInputBuilder,
   TextInputStyle,
   UserSelectMenuBuilder,
-  PermissionFlagsBits
+  PermissionFlagsBits,
+  ChannelType
 } = require('discord.js');
 
 // =====================================
@@ -32,6 +33,19 @@ const CANAL_PEDIDOS = '1576337086225711265';
 
 const FICHEIRO_BANCO = 'data/banco.json';
 const INTERVALO_SALARIO = 36 * 60 * 60 * 1000;
+
+// CARGOS DOS FUNDADORES
+
+const CARGO_FUNDADOR = '1547754552370135185';
+const CARGO_SUB_FUNDADOR = '1547754552370135184';
+
+// ESCRITÓRIOS DE VOZ
+
+const ESCRITORIOS = [
+  '1547754553552797731',
+  '1561853357348487178',
+  '1561853103777644597'
+];
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds]
@@ -210,7 +224,13 @@ const comandos = [
   new SlashCommandBuilder()
     .setName('banco')
     .setDescription('Publica o painel bancário')
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+
+  new SlashCommandBuilder()
+    .setName('configurar-escritorios')
+    .setDescription('Configura as permissões dos escritórios')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
+
 ].map(comando => comando.toJSON());
 
 // =====================================
@@ -224,6 +244,79 @@ function criarEmbed(titulo, descricao, cor = '#202735') {
     .setDescription(descricao)
     .setFooter({ text: 'LISBOA RP • SISTEMA OFICIAL' })
     .setTimestamp();
+}
+
+// =====================================
+// CONFIGURAR ESCRITÓRIOS
+// =====================================
+
+async function configurarEscritorios(interaction) {
+  if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageChannels)) {
+    return interaction.reply({
+      content: '❌ Não tens permissão para configurar os escritórios.',
+      ephemeral: true
+    });
+  }
+
+  await interaction.deferReply({ ephemeral: true });
+
+  const resultados = [];
+
+  for (const id of ESCRITORIOS) {
+    try {
+      const canal = await interaction.guild.channels.fetch(id);
+
+      if (!canal || canal.type !== ChannelType.GuildVoice) {
+        resultados.push(`❌ <#${id}> — Canal não encontrado ou não é de voz.`);
+        continue;
+      }
+
+      // Todos podem ver o canal, mas não podem ligar-se.
+      await canal.permissionOverwrites.edit(
+        interaction.guild.id,
+        {
+          ViewChannel: true,
+          Connect: false
+        }
+      );
+
+      // Fundadores podem entrar.
+      await canal.permissionOverwrites.edit(
+        CARGO_FUNDADOR,
+        {
+          ViewChannel: true,
+          Connect: true,
+          Speak: true
+        }
+      );
+
+      // Sub-Fundadores também podem entrar.
+      await canal.permissionOverwrites.edit(
+        CARGO_SUB_FUNDADOR,
+        {
+          ViewChannel: true,
+          Connect: true,
+          Speak: true
+        }
+      );
+
+      resultados.push(`✅ <#${id}> — Configurado com sucesso.`);
+
+    } catch (error) {
+      console.error(`Erro ao configurar o escritório ${id}:`, error);
+      resultados.push(`❌ <#${id}> — Não foi possível configurar.`);
+    }
+  }
+
+  await interaction.editReply({
+    embeds: [
+      criarEmbed(
+        '🏢 ESCRITÓRIOS | LISBOA RP',
+        resultados.join('\n\n'),
+        '#168653'
+      )
+    ]
+  });
 }
 
 // =====================================
@@ -308,6 +401,7 @@ async function carregarBanco() {
     banco = carregado;
 
     console.log('Banco carregado do GitHub com sucesso.');
+
   } catch (error) {
     if (error.message.includes('GitHub API 404')) {
       banco = { membros: {}, transacoes: [] };
@@ -324,6 +418,7 @@ async function guardarBanco() {
   validarConfiguracaoGitHub();
 
   const url = urlFicheiroGitHub();
+
   const conteudo = Buffer.from(
     JSON.stringify(banco, null, 2),
     'utf8'
@@ -355,6 +450,7 @@ async function guardarBanco() {
 
       console.log('Banco guardado no GitHub.');
       return;
+
     } catch (error) {
       if (tentativa === 3) throw error;
 
@@ -994,7 +1090,12 @@ client.on('interactionCreate', async interaction => {
       case 'banco':
         await publicarBanco(interaction);
         break;
+
+      case 'configurar-escritorios':
+        await configurarEscritorios(interaction);
+        break;
     }
+
   } catch (error) {
     console.error('Erro ao executar interação:', error);
 
