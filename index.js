@@ -13,120 +13,74 @@ const client = new Client({
 });
 
 // ================================
-// REGRAS DO LISBOA RP
+// REGRAS
 // ================================
 
 const regrasRP = `
 **1. Respeito**
-Respeita todos os jogadores e membros da comunidade.
+Respeita todos os jogadores e membros.
 
 **2. Meta Gaming (MG)**
-Não utilizes informações obtidas fora do RP dentro do jogo.
+Não utilizes informações obtidas fora do RP.
 
 **3. Power Gaming (PG)**
 Não realizes ações impossíveis ou irrealistas.
 
 **4. Random Deathmatch (RDM)**
-Não ataques ou elimines jogadores sem motivo de RP.
+Não ataques jogadores sem motivo de RP.
 
 **5. Vehicle Deathmatch (VDM)**
 Não utilizes veículos para atropelar jogadores intencionalmente.
 
 **6. Fear RP**
-Deves valorizar a vida da tua personagem e agir de forma realista perante situações de perigo.
+Valoriza a vida da tua personagem.
 
 **7. Combat Logging**
 Não saias do servidor para evitar uma situação de RP.
 
 **8. Fail RP**
-Não realizes ações que prejudiquem o realismo do Roleplay.
+Não realizes ações que prejudiquem o realismo.
 
 **9. Armas**
 Respeita as regras de utilização e porte de armas do servidor.
 
 **10. Assaltos**
-Os assaltos devem respeitar as regras específicas do servidor.
+Respeita as regras específicas dos assaltos.
 `;
 
 const regrasDiscord = `
-**1. Respeito**
-É obrigatório respeitar todos os membros.
-
-**2. Spam**
-É proibido enviar mensagens repetidas ou em excesso.
-
-**3. Conteúdo proibido**
-Não publiques conteúdos impróprios ou ofensivos.
-
-**4. Divulgação**
-Não divulgues outros servidores sem autorização.
-
-**5. Canais**
-Utiliza cada canal para a sua finalidade.
-
-**6. Menções**
-Evita mencionar membros ou cargos sem necessidade.
-
-**7. Perfil**
-Não utilizes nomes ou imagens ofensivas.
-
-**8. Roleplay**
-Respeita as regras e a organização do Lisboa RP.
-
-**9. Staff**
-Respeita as decisões da equipa administrativa.
-
-**10. Bugs e exploits**
-Não explores nem abuses de erros do servidor.
-
-**11. Privacidade**
-Não divulgues informações pessoais de outros membros.
-
-**12. Bom senso**
-Utiliza o bom senso em todas as situações.
+**1.** Respeita todos os membros.
+**2.** Não faças spam.
+**3.** Não publiques conteúdos impróprios.
+**4.** Não divulgues outros servidores sem autorização.
+**5.** Utiliza os canais corretamente.
+**6.** Evita menções desnecessárias.
+**7.** Não utilizes nomes ou imagens ofensivas.
+**8.** Respeita as regras de Roleplay.
+**9.** Respeita a equipa administrativa.
+**10.** Não explores bugs.
+**11.** Não divulgues informações pessoais.
+**12.** Utiliza o bom senso.
 `;
 
 const regrasAssaltos = `
-**1. Abordagem**
-A abordagem deve ser clara e compreensível.
-
-**2. Tempo de reação**
-Dá oportunidade à outra pessoa para reagir à abordagem.
-
-**3. Fear RP**
-Todos devem valorizar a vida da personagem.
-
-**4. RDM e VDM**
-Não é permitido utilizar violência sem motivo de RP.
-
-**5. Meta Gaming**
-Não utilizes informações externas durante o assalto.
-
-**6. Power Gaming**
-Não forces ações impossíveis.
-
-**7. Reféns**
-Respeita as regras do servidor relativas a reféns.
-
-**8. Polícia**
-Respeita os requisitos mínimos de polícia definidos pela administração.
-
-**9. Cooldown**
-Respeita os intervalos entre assaltos definidos pelo servidor.
-
-**10. Bugs**
-Não utilizes bugs para obter vantagens.
-
-**11. Safe Zones**
-Não realizes assaltos em zonas protegidas.
-
-**12. Decisões administrativas**
-As decisões da administração devem ser respeitadas.
+**1.** A abordagem deve ser clara.
+**2.** Dá oportunidade de reação à outra pessoa.
+**3.** Respeita o Fear RP.
+**4.** Não realizes RDM ou VDM.
+**5.** Não utilizes informações externas.
+**6.** Não forces ações impossíveis.
+**7.** Respeita as regras relativas a reféns.
+**8.** Cumpre os requisitos mínimos de polícia.
+**9.** Respeita os cooldowns definidos.
+**10.** Não utilizes bugs.
+**11.** Não realizes assaltos em Safe Zones.
+**12.** Respeita as decisões administrativas.
 `;
 
 // ================================
-// LISTA DE MULTAS
-// Sem categorias
+// LISTA COMPLETA DE MULTAS
+// SEM CATEGORIAS
 // ================================
 
 const multas = [
@@ -140,7 +94,6 @@ const multas = [
   { nome: 'Participação em corridas ilegais', valor: 700 },
   { nome: 'Não adaptação da velocidade às condições da via', valor: 250 },
   { nome: 'Travagem brusca sem justificação', valor: 150 },
-
   { nome: 'Desrespeito pelo sinal vermelho', valor: 300 },
   { nome: 'Desrespeito pelo sinal STOP', valor: 250 },
   { nome: 'Desrespeito pelo sinal de cedência de passagem', valor: 200 },
@@ -155,7 +108,6 @@ const multas = [
   { nome: 'Ultrapassagem em local proibido', valor: 350 },
   { nome: 'Ultrapassagem pela direita', valor: 250 },
   { nome: 'Circulação em faixa de rodagem proibida', valor: 300 },
-
   { nome: 'Estacionamento em local proibido', valor: 150 },
   { nome: 'Estacionamento em cima do passeio', valor: 200 },
   { nome: 'Estacionamento em segunda fila', valor: 200 },
@@ -167,7 +119,6 @@ const multas = [
   { nome: 'Paragem em local proibido', valor: 150 },
   { nome: 'Abandono de veículo na via pública', valor: 300 },
   { nome: 'Obstrução da circulação rodoviária', valor: 300 },
-
   { nome: 'Não utilização do cinto de segurança', valor: 200 },
   { nome: 'Utilização do telemóvel durante a condução', valor: 250 },
   { nome: 'Condução sem atenção à estrada', valor: 250 },
@@ -177,7 +128,6 @@ const multas = [
   { nome: 'Não cedência de passagem a veículos prioritários', valor: 400 },
   { nome: 'Desrespeito pela distância de segurança', valor: 200 },
   { nome: 'Não utilização de equipamento de segurança obrigatório', valor: 200 },
-
   { nome: 'Condução sem carta de condução', valor: 700 },
   { nome: 'Condução com carta de condução inválida', valor: 500 },
   { nome: 'Circulação com documentação irregular', valor: 300 },
@@ -186,7 +136,6 @@ const multas = [
   { nome: 'Circulação sem matrícula', valor: 400 },
   { nome: 'Falta de seguro obrigatório', valor: 500 },
   { nome: 'Inspeção do veículo em falta', valor: 300 },
-
   { nome: 'Circulação com veículo em mau estado', valor: 300 },
   { nome: 'Circulação com iluminação defeituosa', valor: 200 },
   { nome: 'Circulação sem luzes obrigatórias', valor: 250 },
@@ -196,14 +145,12 @@ const multas = [
   { nome: 'Alterações ilegais ao veículo', valor: 400 },
   { nome: 'Condução de veículo não autorizado', valor: 500 },
   { nome: 'Derrame de combustível ou outros líquidos na via', valor: 350 },
-
   { nome: 'Não sinalização de acidente', valor: 250 },
   { nome: 'Abandono do local de acidente', valor: 600 },
   { nome: 'Não prestação de auxílio quando exigido', valor: 500 },
   { nome: 'Não comunicação de acidente quando exigido', valor: 300 },
   { nome: 'Obstrução de operações de emergência', valor: 500 },
   { nome: 'Desrespeito pelas indicações das autoridades', valor: 400 },
-
   { nome: 'Agressividade verbal durante fiscalização', valor: 200 },
   { nome: 'Desobediência a ordem legítima de paragem', valor: 600 },
   { nome: 'Fuga durante fiscalização', valor: 700 },
@@ -215,14 +162,12 @@ const multas = [
   { nome: 'Falsa identificação perante autoridade', valor: 400 },
   { nome: 'Falsa comunicação de ocorrência', valor: 500 },
   { nome: 'Obstrução da atividade policial', valor: 450 },
-
   { nome: 'Circulação indevida em autoestrada', valor: 350 },
   { nome: 'Inversão de marcha em autoestrada', valor: 500 },
   { nome: 'Paragem indevida em autoestrada', valor: 300 },
   { nome: 'Circulação na berma sem justificação', valor: 300 },
   { nome: 'Marcha atrás em autoestrada', valor: 450 },
   { nome: 'Não utilização das vias de aceleração ou desaceleração', valor: 200 },
-
   { nome: 'Não respeitar a prioridade numa rotunda', valor: 250 },
   { nome: 'Circulação incorreta numa rotunda', valor: 200 },
   { nome: 'Bloqueio de cruzamento', valor: 200 },
@@ -230,7 +175,6 @@ const multas = [
   { nome: 'Circulação sobre passeio', valor: 300 },
   { nome: 'Circulação em zona pedonal', valor: 300 },
   { nome: 'Não respeitar passagem para peões', valor: 250 },
-
   { nome: 'Realização de manobras perigosas', valor: 450 },
   { nome: 'Derrapagens intencionais em via pública', valor: 400 },
   { nome: 'Cavalinhos ou manobras perigosas com motociclo', valor: 400 },
@@ -239,7 +183,6 @@ const multas = [
   { nome: 'Inversão de marcha em local proibido', valor: 250 },
   { nome: 'Bloqueio intencional da via', valor: 400 },
   { nome: 'Condução fora da faixa de rodagem', valor: 300 },
-
   { nome: 'Desrespeito por ordem de agente de autoridade', valor: 400 },
   { nome: 'Recusa de identificação em situação prevista pelas regras RP', valor: 350 },
   { nome: 'Interferência numa operação policial', valor: 450 },
@@ -247,7 +190,70 @@ const multas = [
   { nome: 'Entrada em zona restrita sem autorização', valor: 350 },
   { nome: 'Utilização indevida de sirenes', valor: 300 },
   { nome: 'Utilização indevida de luzes de emergência', valor: 300 },
-  { nome: 'Falta de respeito pelas regras de trânsito do RP', valor: 250 }
+  { nome: 'Falta de respeito pelas regras de trânsito do RP', valor: 250 },
+
+  // NOVAS MULTAS
+
+  { nome: 'Condução sem atenção aos peões', valor: 200 },
+  { nome: 'Não respeitar sinal de cedência de passagem', valor: 200 },
+  { nome: 'Circular demasiado próximo de outro veículo', valor: 200 },
+  { nome: 'Não parar perante ordem de STOP', valor: 300 },
+  { nome: 'Desrespeito por sinal de proibição', valor: 200 },
+  { nome: 'Utilização incorreta das luzes de cruzamento', valor: 150 },
+  { nome: 'Circular com luzes apagadas durante a noite', valor: 250 },
+  { nome: 'Não utilizar os quatro piscas em situação necessária', valor: 100 },
+  { nome: 'Paragem repentina que provoque perigo', valor: 200 },
+  { nome: 'Circular demasiado devagar sem justificação', valor: 150 },
+  { nome: 'Não facilitar uma ultrapassagem', valor: 150 },
+  { nome: 'Ultrapassar veículo prioritário em serviço', valor: 400 },
+  { nome: 'Não respeitar instruções de agente regulador de trânsito', valor: 350 },
+  { nome: 'Circular numa via reservada', valor: 300 },
+  { nome: 'Utilizar indevidamente uma via de emergência', valor: 400 },
+  { nome: 'Transitar em zona interdita', valor: 300 },
+  { nome: 'Circular em zona de obras sem autorização', valor: 250 },
+  { nome: 'Não respeitar sinalização temporária', valor: 250 },
+  { nome: 'Estacionar junto a uma saída de emergência', valor: 350 },
+  { nome: 'Estacionar a bloquear uma entrada', valor: 200 },
+  { nome: 'Estacionar em local destinado a cargas e descargas', valor: 150 },
+  { nome: 'Estacionar em zona de paragem de autocarros', valor: 250 },
+  { nome: 'Parar sobre uma passagem de nível', valor: 400 },
+  { nome: 'Circular com portas abertas', valor: 250 },
+  { nome: 'Transportar carga mal acondicionada', valor: 300 },
+  { nome: 'Transportar carga que ultrapasse os limites permitidos', valor: 350 },
+  { nome: 'Não sinalizar carga saliente', valor: 250 },
+  { nome: 'Conduzir motociclo sem capacete', valor: 350 },
+  { nome: 'Transportar passageiro sem capacete', valor: 300 },
+  { nome: 'Conduzir motociclo de forma irregular', valor: 300 },
+  { nome: 'Circular com veículo demasiado danificado', valor: 350 },
+  { nome: 'Conduzir com pneus em mau estado', valor: 300 },
+  { nome: 'Circular com espelhos retrovisores danificados', valor: 150 },
+  { nome: 'Circular com para-brisas danificado', valor: 200 },
+  { nome: 'Não manter o veículo em condições de segurança', valor: 350 },
+  { nome: 'Utilizar buzina de forma abusiva', valor: 150 },
+  { nome: 'Fazer ruído excessivo com o veículo', valor: 200 },
+  { nome: 'Realizar piões em via pública', valor: 450 },
+  { nome: 'Participar em concentração ilegal de veículos', valor: 400 },
+  { nome: 'Bloquear acesso a instalações de emergência', valor: 450 },
+  { nome: 'Desrespeitar um corte de estrada', valor: 400 },
+  { nome: 'Ultrapassar um bloqueio policial', valor: 600 },
+  { nome: 'Ignorar indicações de desvio rodoviário', valor: 250 },
+  { nome: 'Não respeitar uma zona de acidente sinalizada', valor: 300 },
+  { nome: 'Circular em estrada encerrada', valor: 400 },
+  { nome: 'Utilizar veículo para bloquear uma operação policial', valor: 500 },
+  { nome: 'Fazer inversão de marcha de forma perigosa', valor: 300 },
+  { nome: 'Não respeitar a prioridade dos ciclistas', valor: 200 },
+  { nome: 'Circular em ciclovia com veículo motorizado', valor: 250 },
+  { nome: 'Não respeitar distância lateral de segurança', valor: 200 },
+  { nome: 'Desrespeitar regras de circulação em grupo', valor: 250 },
+  { nome: 'Utilizar veículo sem autorização do proprietário', valor: 400 },
+  { nome: 'Abandonar veículo após fiscalização', valor: 450 },
+  { nome: 'Recusar cumprir instruções de segurança rodoviária', valor: 350 },
+  { nome: 'Impedir a passagem de uma ambulância', valor: 500 },
+  { nome: 'Impedir a passagem de um veículo dos bombeiros', valor: 500 },
+  { nome: 'Impedir a passagem de um veículo policial', valor: 500 },
+  { nome: 'Desrespeitar uma escolta policial', valor: 400 },
+  { nome: 'Circular em zona de acesso condicionado', valor: 300 },
+  { nome: 'Utilizar indevidamente um lugar de cargas e descargas', valor: 150 }
 ];
 
 // ================================
@@ -326,10 +332,12 @@ client.once('clientReady', () => {
 });
 
 // ================================
-// AUTOCOMPLETE DAS MULTAS
+// INTERAÇÕES
 // ================================
 
 client.on('interactionCreate', async interaction => {
+
+  // AUTOCOMPLETE
   if (interaction.isAutocomplete()) {
     if (interaction.commandName !== 'multar') return;
 
@@ -349,17 +357,16 @@ client.on('interactionCreate', async interaction => {
         value: multa.nome
       }))
     );
-  }
 
-  // ================================
-  // COMANDOS DE TEXTO
-  // ================================
+    return;
+  }
 
   if (!interaction.isChatInputCommand()) return;
 
+  // REGRAS RP
   if (interaction.commandName === 'regras') {
     const embed = new EmbedBuilder()
-      .setColor(0x3498db)
+      .setColor(0x3498DB)
       .setTitle('📋 Regras de Roleplay')
       .setDescription(regrasRP)
       .setFooter({ text: 'LISBOA RP' });
@@ -367,6 +374,7 @@ client.on('interactionCreate', async interaction => {
     return interaction.reply({ embeds: [embed] });
   }
 
+  // REGRAS DISCORD
   if (interaction.commandName === 'regras-discord') {
     const embed = new EmbedBuilder()
       .setColor(0x5865F2)
@@ -377,6 +385,7 @@ client.on('interactionCreate', async interaction => {
     return interaction.reply({ embeds: [embed] });
   }
 
+  // REGRAS ASSALTOS
   if (interaction.commandName === 'regras-assaltos') {
     const embed = new EmbedBuilder()
       .setColor(0xE67E22)
@@ -387,10 +396,7 @@ client.on('interactionCreate', async interaction => {
     return interaction.reply({ embeds: [embed] });
   }
 
-  // ================================
-  // COMANDO MULTAR
-  // ================================
-
+  // MULTAR
   if (interaction.commandName === 'multar') {
     const membro = interaction.options.getUser('membro');
     const nomeInfracao = interaction.options.getString('infracao');
@@ -402,7 +408,7 @@ client.on('interactionCreate', async interaction => {
 
     if (!multa) {
       return interaction.reply({
-        content: '❌ Infração não encontrada. Pesquisa novamente pelo nome.',
+        content: '❌ Infração não encontrada. Pesquisa novamente.',
         ephemeral: true
       });
     }
@@ -459,9 +465,11 @@ client.on('interactionCreate', async interaction => {
 // ================================
 
 async function iniciarBot() {
-  if (!process.env.DISCORD_TOKEN ||
-      !process.env.CLIENT_ID ||
-      !process.env.GUILD_ID) {
+  if (
+    !process.env.DISCORD_TOKEN ||
+    !process.env.CLIENT_ID ||
+    !process.env.GUILD_ID
+  ) {
     console.error('Faltam variáveis de ambiente do bot.');
     process.exit(1);
   }
