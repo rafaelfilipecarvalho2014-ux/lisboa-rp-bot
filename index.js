@@ -19,11 +19,60 @@ const client = new Client({
 // ==========================================
 
 const multas = [
+  // VELOCIDADE
   { nome: 'Excesso de velocidade', valor: 150 },
-  { nome: 'Estacionamento ilegal', valor: 75 },
+  { nome: 'Velocidade inadequada às condições da via', valor: 100 },
+  { nome: 'Corridas ilegais', valor: 300 },
+
+  // SINALIZAÇÃO
+  { nome: 'Desrespeito por sinal vermelho', valor: 150 },
+  { nome: 'Desrespeito por sinal STOP', valor: 120 },
+  { nome: 'Desrespeito por sinal de cedência de passagem', valor: 100 },
+  { nome: 'Desrespeito por sinalização vertical', valor: 100 },
+  { nome: 'Desrespeito por sinalização horizontal', valor: 75 },
+  { nome: 'Desrespeito por ordem de agente de autoridade', valor: 200 },
+
+  // CONDUÇÃO
   { nome: 'Condução perigosa', valor: 250 },
-  { nome: 'Desrespeito por sinalização', valor: 100 },
-  { nome: 'Condução sem habilitação', valor: 300 }
+  { nome: 'Condução sem habilitação', valor: 300 },
+  { nome: 'Condução sem documentos obrigatórios', valor: 100 },
+  { nome: 'Condução sem seguro', valor: 200 },
+  { nome: 'Condução com veículo sem inspeção', valor: 150 },
+  { nome: 'Condução em contramão', valor: 200 },
+  { nome: 'Ultrapassagem perigosa', valor: 150 },
+  { nome: 'Ultrapassagem em local proibido', valor: 125 },
+  { nome: 'Mudança de direção sem sinalização', valor: 75 },
+  { nome: 'Não utilização dos indicadores de mudança de direção', valor: 50 },
+  { nome: 'Não manter distância de segurança', valor: 100 },
+  { nome: 'Falta de cedência de passagem', valor: 125 },
+  { nome: 'Não parar perante passagem de peões', valor: 100 },
+  { nome: 'Utilização indevida da buzina', valor: 50 },
+
+  // ESTACIONAMENTO
+  { nome: 'Estacionamento ilegal', valor: 75 },
+  { nome: 'Estacionamento em cima do passeio', valor: 75 },
+  { nome: 'Estacionamento em lugar reservado', valor: 100 },
+  { nome: 'Estacionamento em segunda fila', valor: 75 },
+  { nome: 'Estacionamento em local proibido', valor: 100 },
+  { nome: 'Obstrução da via pública', valor: 125 },
+  { nome: 'Estacionamento em local destinado a emergência', valor: 150 },
+
+  // VEÍCULO
+  { nome: 'Veículo sem matrícula', valor: 200 },
+  { nome: 'Matrícula ilegível ou ocultada', valor: 150 },
+  { nome: 'Alterações ilegais no veículo', valor: 150 },
+  { nome: 'Utilização de veículo não autorizado', valor: 200 },
+  { nome: 'Veículo em condições inadequadas de circulação', valor: 150 },
+  { nome: 'Falta de iluminação obrigatória', valor: 75 },
+
+  // COMPORTAMENTO
+  { nome: 'Desrespeito pelas autoridades', valor: 150 },
+  { nome: 'Obstrução da atuação policial', valor: 200 },
+  { nome: 'Abandono de veículo na via pública', valor: 100 },
+  { nome: 'Utilização indevida de sinais sonoros', valor: 75 },
+  { nome: 'Transporte inadequado de passageiros', valor: 100 },
+  { nome: 'Não utilização do cinto de segurança', valor: 100 },
+  { nome: 'Utilização do telemóvel durante a condução', valor: 125 }
 ];
 
 // ==========================================
@@ -214,15 +263,17 @@ async function iniciarBot() {
 // BOT ONLINE
 // ==========================================
 
-client.once('ready', () => {
+client.once('clientReady', () => {
   console.log(`Bot online: ${client.user.tag}`);
 });
 
 // ==========================================
-// AUTOCOMPLETE
+// INTERAÇÕES
 // ==========================================
 
 client.on('interactionCreate', async interaction => {
+
+  // AUTOCOMPLETE DAS MULTAS
 
   if (interaction.isAutocomplete()) {
 
@@ -248,9 +299,7 @@ client.on('interactionCreate', async interaction => {
 
   if (!interaction.isChatInputCommand()) return;
 
-  // ========================================
-  // COMANDO /REGRAS
-  // ========================================
+  // /REGRAS
 
   if (interaction.commandName === 'regras') {
 
@@ -263,9 +312,7 @@ client.on('interactionCreate', async interaction => {
     await interaction.reply({ embeds: [embed] });
   }
 
-  // ========================================
-  // COMANDO /REGRAS-DISCORD
-  // ========================================
+  // /REGRAS-DISCORD
 
   if (interaction.commandName === 'regras-discord') {
 
@@ -278,9 +325,7 @@ client.on('interactionCreate', async interaction => {
     await interaction.reply({ embeds: [embed] });
   }
 
-  // ========================================
-  // COMANDO /REGRAS-ASSALTOS
-  // ========================================
+  // /REGRAS-ASSALTOS
 
   if (interaction.commandName === 'regras-assaltos') {
 
@@ -293,9 +338,7 @@ client.on('interactionCreate', async interaction => {
     await interaction.reply({ embeds: [embed] });
   }
 
-  // ========================================
-  // COMANDO /MULTAR
-  // ========================================
+  // /MULTAR
 
   if (interaction.commandName === 'multar') {
 
@@ -309,7 +352,7 @@ client.on('interactionCreate', async interaction => {
 
     if (!multa) {
       return interaction.reply({
-        content: 'Essa infração não foi encontrada. Pesquisa e seleciona uma das opções disponíveis.',
+        content: 'Essa infração não foi encontrada. Seleciona uma das opções disponíveis.',
         ephemeral: true
       });
     }
@@ -366,7 +409,7 @@ client.on('interactionCreate', async interaction => {
 });
 
 // ==========================================
-// INICIAR
+// INICIAR BOT
 // ==========================================
 
 iniciarBot();
