@@ -3,9 +3,21 @@
     "1472963561411051753": {
       "saldo": 5000,
       "ultimoSalario": 1795903945145
+    },
+    "1549139813255610420": {
+      "saldo": 3500,
+      "ultimoSalario": 1795903968965
     }
   },
   "transacoes": [
+    {
+      "tipo": "Salário",
+      "origem": "BANCO",
+      "destino": "1549139813255610420",
+      "valor": 3500,
+      "descricao": "Salário de Guarda da GNR",
+      "data": "2026-11-28T22:12:48.965Z"
+    },
     {
       "tipo": "Salário",
       "origem": "BANCO",
