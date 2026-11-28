@@ -79,7 +79,7 @@ const regrasAssaltos = `
 `;
 
 // ================================
-// LISTA COMPLETA DE MULTAS
+// LISTA DE MULTAS
 // SEM CATEGORIAS
 // ================================
 
@@ -108,6 +108,7 @@ const multas = [
   { nome: 'Ultrapassagem em local proibido', valor: 350 },
   { nome: 'Ultrapassagem pela direita', valor: 250 },
   { nome: 'Circulação em faixa de rodagem proibida', valor: 300 },
+
   { nome: 'Estacionamento em local proibido', valor: 150 },
   { nome: 'Estacionamento em cima do passeio', valor: 200 },
   { nome: 'Estacionamento em segunda fila', valor: 200 },
@@ -119,6 +120,7 @@ const multas = [
   { nome: 'Paragem em local proibido', valor: 150 },
   { nome: 'Abandono de veículo na via pública', valor: 300 },
   { nome: 'Obstrução da circulação rodoviária', valor: 300 },
+
   { nome: 'Não utilização do cinto de segurança', valor: 200 },
   { nome: 'Utilização do telemóvel durante a condução', valor: 250 },
   { nome: 'Condução sem atenção à estrada', valor: 250 },
@@ -128,6 +130,7 @@ const multas = [
   { nome: 'Não cedência de passagem a veículos prioritários', valor: 400 },
   { nome: 'Desrespeito pela distância de segurança', valor: 200 },
   { nome: 'Não utilização de equipamento de segurança obrigatório', valor: 200 },
+
   { nome: 'Condução sem carta de condução', valor: 700 },
   { nome: 'Condução com carta de condução inválida', valor: 500 },
   { nome: 'Circulação com documentação irregular', valor: 300 },
@@ -136,6 +139,7 @@ const multas = [
   { nome: 'Circulação sem matrícula', valor: 400 },
   { nome: 'Falta de seguro obrigatório', valor: 500 },
   { nome: 'Inspeção do veículo em falta', valor: 300 },
+
   { nome: 'Circulação com veículo em mau estado', valor: 300 },
   { nome: 'Circulação com iluminação defeituosa', valor: 200 },
   { nome: 'Circulação sem luzes obrigatórias', valor: 250 },
@@ -145,12 +149,14 @@ const multas = [
   { nome: 'Alterações ilegais ao veículo', valor: 400 },
   { nome: 'Condução de veículo não autorizado', valor: 500 },
   { nome: 'Derrame de combustível ou outros líquidos na via', valor: 350 },
+
   { nome: 'Não sinalização de acidente', valor: 250 },
   { nome: 'Abandono do local de acidente', valor: 600 },
   { nome: 'Não prestação de auxílio quando exigido', valor: 500 },
   { nome: 'Não comunicação de acidente quando exigido', valor: 300 },
   { nome: 'Obstrução de operações de emergência', valor: 500 },
   { nome: 'Desrespeito pelas indicações das autoridades', valor: 400 },
+
   { nome: 'Agressividade verbal durante fiscalização', valor: 200 },
   { nome: 'Desobediência a ordem legítima de paragem', valor: 600 },
   { nome: 'Fuga durante fiscalização', valor: 700 },
@@ -162,12 +168,14 @@ const multas = [
   { nome: 'Falsa identificação perante autoridade', valor: 400 },
   { nome: 'Falsa comunicação de ocorrência', valor: 500 },
   { nome: 'Obstrução da atividade policial', valor: 450 },
+
   { nome: 'Circulação indevida em autoestrada', valor: 350 },
   { nome: 'Inversão de marcha em autoestrada', valor: 500 },
   { nome: 'Paragem indevida em autoestrada', valor: 300 },
   { nome: 'Circulação na berma sem justificação', valor: 300 },
   { nome: 'Marcha atrás em autoestrada', valor: 450 },
   { nome: 'Não utilização das vias de aceleração ou desaceleração', valor: 200 },
+
   { nome: 'Não respeitar a prioridade numa rotunda', valor: 250 },
   { nome: 'Circulação incorreta numa rotunda', valor: 200 },
   { nome: 'Bloqueio de cruzamento', valor: 200 },
@@ -175,6 +183,7 @@ const multas = [
   { nome: 'Circulação sobre passeio', valor: 300 },
   { nome: 'Circulação em zona pedonal', valor: 300 },
   { nome: 'Não respeitar passagem para peões', valor: 250 },
+
   { nome: 'Realização de manobras perigosas', valor: 450 },
   { nome: 'Derrapagens intencionais em via pública', valor: 400 },
   { nome: 'Cavalinhos ou manobras perigosas com motociclo', valor: 400 },
@@ -183,6 +192,7 @@ const multas = [
   { nome: 'Inversão de marcha em local proibido', valor: 250 },
   { nome: 'Bloqueio intencional da via', valor: 400 },
   { nome: 'Condução fora da faixa de rodagem', valor: 300 },
+
   { nome: 'Desrespeito por ordem de agente de autoridade', valor: 400 },
   { nome: 'Recusa de identificação em situação prevista pelas regras RP', valor: 350 },
   { nome: 'Interferência numa operação policial', valor: 450 },
@@ -320,15 +330,20 @@ async function registarComandos() {
     console.log('Comandos registados com sucesso!');
   } catch (error) {
     console.error('Erro ao registar comandos:', error);
+    throw error;
   }
 }
 
 // ================================
-// BOT ONLINE
+// EVENTO BOT ONLINE
 // ================================
 
 client.once('clientReady', () => {
   console.log(`Bot online: ${client.user.tag}`);
+});
+
+client.on('error', error => {
+  console.error('Erro no cliente Discord:', error);
 });
 
 // ================================
@@ -341,122 +356,154 @@ client.on('interactionCreate', async interaction => {
   if (interaction.isAutocomplete()) {
     if (interaction.commandName !== 'multar') return;
 
-    const pesquisa = interaction.options
-      .getFocused()
-      .toLowerCase();
+    try {
+      const pesquisa = interaction.options
+        .getFocused()
+        .toLowerCase();
 
-    const resultados = multas
-      .filter(multa =>
-        multa.nome.toLowerCase().includes(pesquisa)
-      )
-      .slice(0, 25);
+      const resultados = multas
+        .filter(multa =>
+          multa.nome.toLowerCase().includes(pesquisa)
+        )
+        .slice(0, 25);
 
-    await interaction.respond(
-      resultados.map(multa => ({
-        name: `${multa.nome} — ${multa.valor}€`,
-        value: multa.nome
-      }))
-    );
+      await interaction.respond(
+        resultados.map(multa => ({
+          name: `${multa.nome} — ${multa.valor}€`,
+          value: multa.nome
+        }))
+      );
+
+    } catch (error) {
+      // Interação expirada ou já respondida:
+      // não deixar o bot terminar por causa disso.
+      if (error.code !== 10062 && error.code !== 40060) {
+        console.error('Erro no autocomplete:', error);
+      }
+    }
 
     return;
   }
 
   if (!interaction.isChatInputCommand()) return;
 
-  // REGRAS RP
-  if (interaction.commandName === 'regras') {
-    const embed = new EmbedBuilder()
-      .setColor(0x3498DB)
-      .setTitle('📋 Regras de Roleplay')
-      .setDescription(regrasRP)
-      .setFooter({ text: 'LISBOA RP' });
+  try {
 
-    return interaction.reply({ embeds: [embed] });
-  }
+    // REGRAS RP
+    if (interaction.commandName === 'regras') {
+      const embed = new EmbedBuilder()
+        .setColor(0x3498DB)
+        .setTitle('📋 Regras de Roleplay')
+        .setDescription(regrasRP)
+        .setFooter({ text: 'LISBOA RP' });
 
-  // REGRAS DISCORD
-  if (interaction.commandName === 'regras-discord') {
-    const embed = new EmbedBuilder()
-      .setColor(0x5865F2)
-      .setTitle('📋 Regras do Discord')
-      .setDescription(regrasDiscord)
-      .setFooter({ text: 'LISBOA RP' });
-
-    return interaction.reply({ embeds: [embed] });
-  }
-
-  // REGRAS ASSALTOS
-  if (interaction.commandName === 'regras-assaltos') {
-    const embed = new EmbedBuilder()
-      .setColor(0xE67E22)
-      .setTitle('🚨 Regras dos Assaltos')
-      .setDescription(regrasAssaltos)
-      .setFooter({ text: 'LISBOA RP' });
-
-    return interaction.reply({ embeds: [embed] });
-  }
-
-  // MULTAR
-  if (interaction.commandName === 'multar') {
-    const membro = interaction.options.getUser('membro');
-    const nomeInfracao = interaction.options.getString('infracao');
-    const observacoes = interaction.options.getString('observacoes');
-
-    const multa = multas.find(
-      item => item.nome === nomeInfracao
-    );
-
-    if (!multa) {
-      return interaction.reply({
-        content: '❌ Infração não encontrada. Pesquisa novamente.',
-        ephemeral: true
-      });
+      return await interaction.reply({ embeds: [embed] });
     }
 
-    const embed = new EmbedBuilder()
-      .setColor(0xE74C3C)
-      .setTitle('🚨 NOVA MULTA — LISBOA RP')
-      .addFields(
-        {
-          name: '👮 Agente responsável',
-          value: `${interaction.user}`,
-          inline: true
-        },
-        {
-          name: '👤 Infrator',
-          value: `${membro}`,
-          inline: true
-        },
-        {
-          name: '📄 Infração',
-          value: multa.nome,
-          inline: false
-        },
-        {
-          name: '💰 Valor da multa',
-          value: `${multa.valor}€`,
-          inline: true
-        }
-      )
-      .setFooter({
-        text: 'LISBOA RP — Sistema de multas'
-      })
-      .setTimestamp();
+    // REGRAS DISCORD
+    if (interaction.commandName === 'regras-discord') {
+      const embed = new EmbedBuilder()
+        .setColor(0x5865F2)
+        .setTitle('📋 Regras do Discord')
+        .setDescription(regrasDiscord)
+        .setFooter({ text: 'LISBOA RP' });
 
-    if (observacoes) {
-      embed.addFields({
-        name: '📝 Observações',
-        value: observacoes,
-        inline: false
-      });
+      return await interaction.reply({ embeds: [embed] });
     }
 
-    return interaction.reply({
-      embeds: [embed],
-      allowedMentions: {
-        users: [membro.id]
+    // REGRAS ASSALTOS
+    if (interaction.commandName === 'regras-assaltos') {
+      const embed = new EmbedBuilder()
+        .setColor(0xE67E22)
+        .setTitle('🚨 Regras dos Assaltos')
+        .setDescription(regrasAssaltos)
+        .setFooter({ text: 'LISBOA RP' });
+
+      return await interaction.reply({ embeds: [embed] });
+    }
+
+    // MULTAR
+    if (interaction.commandName === 'multar') {
+      const membro = interaction.options.getUser('membro');
+      const nomeInfracao = interaction.options.getString('infracao');
+      const observacoes = interaction.options.getString('observacoes');
+
+      const multa = multas.find(
+        item => item.nome === nomeInfracao
+      );
+
+      if (!multa) {
+        return await interaction.reply({
+          content: '❌ Infração não encontrada. Pesquisa novamente.',
+          ephemeral: true
+        });
       }
-    });
+
+      const embed = new EmbedBuilder()
+        .setColor(0xE74C3C)
+        .setTitle('🚨 NOVA MULTA — LISBOA RP')
+        .addFields(
+          {
+            name: '👮 Agente responsável',
+            value: `${interaction.user}`,
+            inline: true
+          },
+          {
+            name: '👤 Infrator',
+            value: `${membro}`,
+            inline: true
+          },
+          {
+            name: '📄 Infração',
+            value: multa.nome,
+            inline: false
+          },
+          {
+            name: '💰 Valor da multa',
+            value: `${multa.valor}€`,
+            inline: true
+          }
+        )
+        .setFooter({
+          text: 'LISBOA RP — Sistema de multas'
+        })
+        .setTimestamp();
+
+      if (observacoes) {
+        embed.addFields({
+          name: '📝 Observações',
+          value: observacoes,
+          inline: false
+        });
+      }
+
+      return await interaction.reply({
+        embeds: [embed],
+        allowedMentions: {
+          users: [membro.id]
+        }
+      });
+    }
+
+  } catch (error) {
+    console.error('Erro ao executar comando:', error);
+
+    if (error.code !== 10062 && error.code !== 40060) {
+      try {
+        if (interaction.deferred) {
+          await interaction.editReply({
+            content: '❌ Ocorreu um erro ao executar o comando.'
+          });
+        } else if (!interaction.replied) {
+          await interaction.reply({
+            content: '❌ Ocorreu um erro ao executar o comando.',
+            ephemeral: true
+          });
+        }
+      } catch (replyError) {
+        console.error('Não foi possível responder à interação:', replyError);
+      }
+    }
   }
 });
 
@@ -478,4 +525,7 @@ async function iniciarBot() {
   await client.login(process.env.DISCORD_TOKEN);
 }
 
-iniciarBot();
+iniciarBot().catch(error => {
+  console.error('Não foi possível iniciar o bot:', error);
+  process.exit(1);
+});
