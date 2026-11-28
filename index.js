@@ -16,12 +16,15 @@ const comandos = [
   {
     name: 'ajuda',
     description: 'Mostra os comandos do Lisboa RP'
-  },
-  {
+   {
     name: 'regras',
     description: 'Mostra as regras gerais de Roleplay'
+  },
+  {
+    name: 'regras-discord',
+    description: 'Mostra as regras do servidor Discord'
   }
-];
+
 
 client.once('ready', async () => {
   console.log(`🇵🇹 ${client.user.tag} está online!`);
