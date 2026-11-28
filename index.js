@@ -11,7 +11,8 @@ const {
   ButtonStyle,
   ModalBuilder,
   TextInputBuilder,
-  TextInputStyle
+  TextInputStyle,
+  PermissionFlagsBits
 } = require('discord.js');
 
 // =====================================
@@ -22,16 +23,39 @@ const TOKEN = process.env.DISCORD_TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID;
 const GUILD_ID = process.env.GUILD_ID;
 
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+const GITHUB_REPOSITORY = process.env.GITHUB_REPOSITORY;
+
 const CANAL_SUPORTE = '1547754554714624118';
 const CANAL_PEDIDOS = '1576337086225711265';
+
+const FICHEIRO_BANCO = 'data/banco.json';
+const INTERVALO_SALARIO = 36 * 60 * 60 * 1000;
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds]
 });
 
 // =====================================
-// MULTAS — 32 INFRAÇÕES x 10 SITUAÇÕES
-// TOTAL: 320 MULTAS
+// SALÁRIOS E CARGOS
+// =====================================
+
+const salarios = [
+  { nome: 'Presidente', id: '1547754552332132412', valor: 7000 },
+  { nome: 'Comandante-Geral da GNR', id: '1547754552311418906', valor: 5000 },
+  { nome: 'Tenente-General', id: '1547754552311418904', valor: 5000 },
+  { nome: 'Comandante-Geral da PSP', id: '1547754552332132406', valor: 5000 },
+  { nome: 'Diretor Nacional Adjunto', id: '1547754552332132405', valor: 5000 },
+  { nome: 'Guarda da GNR', id: '1547754552311418901', valor: 3500 },
+  { nome: 'Agente da PSP', id: '1547754552319541248', valor: 3500 },
+  { nome: 'Bombeiro', id: '1547754552269213706', valor: 3000 },
+  { nome: 'INEM', id: '1547754552281923588', valor: 3000 },
+  { nome: 'Mecânico', id: '1547754552269213715', valor: 1500 },
+  { nome: 'Civil', id: '1547754552172879914', valor: 1200 }
+];
+
+// =====================================
+// MULTAS — 320 COMBINAÇÕES
 // =====================================
 
 const infracoesBase = [
@@ -93,8 +117,6 @@ for (const infracao of infracoesBase) {
   }
 }
 
-console.log(`Total de multas disponíveis: ${multas.length}`);
-
 // =====================================
 // REGRAS
 // =====================================
@@ -143,7 +165,7 @@ const regrasAssaltos = [
 ].join('\n');
 
 // =====================================
-// COMANDOS SLASH
+// COMANDOS
 // =====================================
 
 const comandos = [
@@ -163,21 +185,18 @@ const comandos = [
     .setName('multar')
     .setDescription('Passa uma multa a um membro')
     .addUserOption(option =>
-      option
-        .setName('membro')
+      option.setName('membro')
         .setDescription('Membro que vai receber a multa')
         .setRequired(true)
     )
     .addStringOption(option =>
-      option
-        .setName('infracao')
+      option.setName('infracao')
         .setDescription('Pesquisa a infração')
         .setRequired(true)
         .setAutocomplete(true)
     )
     .addStringOption(option =>
-      option
-        .setName('observacoes')
+      option.setName('observacoes')
         .setDescription('Observações adicionais')
         .setRequired(false)
         .setMaxLength(500)
@@ -185,11 +204,16 @@ const comandos = [
 
   new SlashCommandBuilder()
     .setName('painel')
-    .setDescription('Publica a Central de Serviços do Lisboa RP')
+    .setDescription('Publica a Central de Serviços do Lisboa RP'),
+
+  new SlashCommandBuilder()
+    .setName('banco')
+    .setDescription('Publica o painel bancário')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
 ].map(comando => comando.toJSON());
 
 // =====================================
-// EMBEDS DAS REGRAS
+// EMBEDS
 // =====================================
 
 function criarEmbed(titulo, descricao, cor = '#202735') {
@@ -202,7 +226,180 @@ function criarEmbed(titulo, descricao, cor = '#202735') {
 }
 
 // =====================================
-// COMANDO MULTAR
+// SISTEMA DE SEGURANÇA DO BANCO
+// =====================================
+
+let banco = {
+  membros: {},
+  transacoes: []
+};
+
+let filaBanco = Promise.resolve();
+
+function executarComBanco(funcao) {
+  const resultado = filaBanco.then(funcao);
+  filaBanco = resultado.catch(() => {});
+  return resultado;
+}
+
+function validarConfiguracaoGitHub() {
+  if (!GITHUB_TOKEN || !GITHUB_REPOSITORY) {
+    throw new Error('Configura o GITHUB_TOKEN e GITHUB_REPOSITORY.');
+  }
+}
+
+function urlFicheiroGitHub() {
+  const [owner, repo] = GITHUB_REPOSITORY.split('/');
+
+  if (!owner || !repo) {
+    throw new Error('GITHUB_REPOSITORY inválido.');
+  }
+
+  return `https://api.github.com/repos/${owner}/${repo}/contents/${FICHEIRO_BANCO}`;
+}
+
+async function pedidoGitHub(url, opcoes = {}) {
+  const resposta = await fetch(url, {
+    ...opcoes,
+    headers: {
+      Authorization: `Bearer ${GITHUB_TOKEN}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'Content-Type': 'application/json',
+      ...(opcoes.headers || {})
+    }
+  });
+
+  if (!resposta.ok) {
+    const texto = await resposta.text();
+    throw new Error(`GitHub API ${resposta.status}: ${texto}`);
+  }
+
+  if (resposta.status === 204) return null;
+
+  return resposta.json();
+}
+
+async function carregarBanco() {
+  validarConfiguracaoGitHub();
+
+  const url = urlFicheiroGitHub();
+
+  try {
+    const dados = await pedidoGitHub(url);
+
+    const conteudo = Buffer.from(
+      dados.content.replace(/\n/g, ''),
+      'base64'
+    ).toString('utf8');
+
+    const carregado = JSON.parse(conteudo);
+
+    if (
+      !carregado ||
+      typeof carregado !== 'object' ||
+      !carregado.membros ||
+      !Array.isArray(carregado.transacoes)
+    ) {
+      throw new Error('O ficheiro do banco tem um formato inválido.');
+    }
+
+    banco = carregado;
+
+    console.log('Banco carregado do GitHub com sucesso.');
+  } catch (error) {
+    if (error.message.includes('GitHub API 404')) {
+      banco = { membros: {}, transacoes: [] };
+      await guardarBanco();
+      console.log('Novo ficheiro bancário criado.');
+      return;
+    }
+
+    throw error;
+  }
+}
+
+async function guardarBanco() {
+  validarConfiguracaoGitHub();
+
+  const url = urlFicheiroGitHub();
+  const conteudo = Buffer.from(
+    JSON.stringify(banco, null, 2),
+    'utf8'
+  ).toString('base64');
+
+  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    let sha;
+
+    try {
+      const atual = await pedidoGitHub(url);
+      sha = atual.sha;
+    } catch (error) {
+      if (!error.message.includes('GitHub API 404')) {
+        if (tentativa === 3) throw error;
+      }
+    }
+
+    const corpo = {
+      message: 'Atualização automática do banco Lisboa RP',
+      content: conteudo,
+      ...(sha ? { sha } : {})
+    };
+
+    try {
+      await pedidoGitHub(url, {
+        method: 'PUT',
+        body: JSON.stringify(corpo)
+      });
+
+      console.log('Banco guardado no GitHub.');
+      return;
+    } catch (error) {
+      if (tentativa === 3) throw error;
+
+      if (
+        !error.message.includes('GitHub API 409') &&
+        !error.message.includes('GitHub API 422')
+      ) {
+        throw error;
+      }
+    }
+  }
+
+  throw new Error('Não foi possível guardar o banco.');
+}
+
+function obterConta(id) {
+  if (!banco.membros[id]) {
+    banco.membros[id] = {
+      saldo: 0,
+      ultimoSalario: 0
+    };
+  }
+
+  return banco.membros[id];
+}
+
+function registarTransacao(tipo, origem, destino, valor, descricao) {
+  banco.transacoes.unshift({
+    tipo,
+    origem,
+    destino,
+    valor,
+    descricao,
+    data: new Date().toISOString()
+  });
+
+  // Limite para o ficheiro não crescer indefinidamente.
+  banco.transacoes = banco.transacoes.slice(0, 500);
+}
+
+async function guardarAlteracao() {
+  await guardarBanco();
+}
+
+// =====================================
+// MULTAS
 // =====================================
 
 async function executarMulta(interaction) {
@@ -225,22 +422,10 @@ async function executarMulta(interaction) {
     .setColor('#C0392B')
     .setTitle('🚨 NOVA MULTA | LISBOA RP')
     .addFields(
-      {
-        name: '👮 Agente responsável',
-        value: `${interaction.user}`
-      },
-      {
-        name: '👤 Infrator',
-        value: `${membro}`
-      },
-      {
-        name: '📋 Infração',
-        value: infracao.nome
-      },
-      {
-        name: '💶 Valor',
-        value: `${infracao.valor}€`
-      }
+      { name: '👮 Agente responsável', value: `${interaction.user}` },
+      { name: '👤 Infrator', value: `${membro}` },
+      { name: '📋 Infração', value: infracao.nome },
+      { name: '💶 Valor', value: `${infracao.valor}€` }
     )
     .setFooter({ text: 'LISBOA RP • SISTEMA DE MULTAS' })
     .setTimestamp();
@@ -263,28 +448,21 @@ async function executarMulta(interaction) {
 // =====================================
 
 async function publicarPainel(interaction) {
-  const embed = new EmbedBuilder()
-    .setColor('#202735')
-    .setTitle('🏛️ LISBOA RP | CENTRAL DE SERVIÇOS')
-    .setDescription(
-      'Bem-vindo à **Central de Serviços do Lisboa RP**!\n\n' +
-      'Através deste painel, podes contactar a equipa de suporte ou enviar propostas para melhorar a cidade.\n\n' +
-      '🎧 **Suporte**\n' +
-      'Precisas de ajuda? Acede ao nosso canal de suporte para esclarecer dúvidas ou comunicar algum problema.\n\n' +
-      '🔄 **Pedir Atualização**\n' +
-      'Tens uma ideia para melhorar o Lisboa RP? Envia a tua proposta para ser analisada pela administração.'
-    )
-    .setFooter({ text: 'LISBOA RP • CENTRAL DE SERVIÇOS' })
-    .setTimestamp();
+  const embed = criarEmbed(
+    '🏛️ LISBOA RP | CENTRAL DE SERVIÇOS',
+    'Bem-vindo à **Central de Serviços do Lisboa RP**!\n\n' +
+    '🎧 **Suporte**\n' +
+    'Precisas de ajuda? Acede ao nosso canal de suporte.\n\n' +
+    '🔄 **Pedir Atualização**\n' +
+    'Envia propostas para melhorar a cidade.'
+  );
 
   const botoes = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setLabel('Suporte')
       .setEmoji('🎧')
       .setStyle(ButtonStyle.Link)
-      .setURL(
-        `https://discord.com/channels/${GUILD_ID}/${CANAL_SUPORTE}`
-      ),
+      .setURL(`https://discord.com/channels/${GUILD_ID}/${CANAL_SUPORTE}`),
 
     new ButtonBuilder()
       .setCustomId('pedir_atualizacao')
@@ -327,7 +505,6 @@ async function abrirFormulario(interaction) {
   const descricao = new TextInputBuilder()
     .setCustomId('descricao_atualizacao')
     .setLabel('Descrição da proposta')
-    .setPlaceholder('Explica a tua ideia...')
     .setStyle(TextInputStyle.Paragraph)
     .setRequired(true)
     .setMaxLength(1000);
@@ -340,10 +517,6 @@ async function abrirFormulario(interaction) {
 
   await interaction.showModal(modal);
 }
-
-// =====================================
-// RECEBER PEDIDO DE ATUALIZAÇÃO
-// =====================================
 
 async function receberPedido(interaction) {
   const nome = interaction.fields.getTextInputValue('nome_atualizacao');
@@ -363,22 +536,10 @@ async function receberPedido(interaction) {
     .setColor('#168653')
     .setTitle('🔄 NOVO PEDIDO DE ATUALIZAÇÃO')
     .addFields(
-      {
-        name: 'Membro',
-        value: `${interaction.user}`
-      },
-      {
-        name: 'Nome da atualização',
-        value: nome
-      },
-      {
-        name: 'Tipo',
-        value: tipo
-      },
-      {
-        name: 'Descrição',
-        value: descricao
-      }
+      { name: 'Membro', value: `${interaction.user}` },
+      { name: 'Nome da atualização', value: nome },
+      { name: 'Tipo', value: tipo },
+      { name: 'Descrição', value: descricao }
     )
     .setFooter({ text: 'LISBOA RP • PEDIDOS DE ATUALIZAÇÃO' })
     .setTimestamp();
@@ -389,7 +550,7 @@ async function receberPedido(interaction) {
   });
 
   await interaction.reply({
-    content: '✅ O teu pedido foi enviado à administração do Lisboa RP para análise!',
+    content: '✅ O teu pedido foi enviado à administração do Lisboa RP!',
     ephemeral: true
   });
 }
@@ -413,6 +574,304 @@ async function tratarAutocomplete(interaction) {
 }
 
 // =====================================
+// PAINEL BANCÁRIO
+// =====================================
+
+async function publicarBanco(interaction) {
+  const embed = criarEmbed(
+    '🏦 LISBOA RP | BANCO CENTRAL',
+    'Bem-vindo ao banco oficial do Lisboa RP!\n\n' +
+    '💶 Consulta o teu saldo.\n' +
+    '💸 Transfere dinheiro para outros membros.\n' +
+    '💼 Trabalha para receber o salário do teu cargo.\n' +
+    '📜 Consulta o histórico das tuas transações.\n\n' +
+    'Os salários são disponibilizados de **36 em 36 horas**.'
+  );
+
+  const botoes = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId('banco_saldo')
+      .setLabel('Consultar Saldo')
+      .setEmoji('💶')
+      .setStyle(ButtonStyle.Primary),
+
+    new ButtonBuilder()
+      .setCustomId('banco_transferir')
+      .setLabel('Transferir')
+      .setEmoji('💸')
+      .setStyle(ButtonStyle.Success),
+
+    new ButtonBuilder()
+      .setCustomId('banco_trabalhar')
+      .setLabel('Trabalhar')
+      .setEmoji('💼')
+      .setStyle(ButtonStyle.Secondary),
+
+    new ButtonBuilder()
+      .setCustomId('banco_historico')
+      .setLabel('Histórico')
+      .setEmoji('📜')
+      .setStyle(ButtonStyle.Secondary)
+  );
+
+  await interaction.reply({
+    embeds: [embed],
+    components: [botoes]
+  });
+}
+
+// =====================================
+// CONSULTAR SALDO
+// =====================================
+
+async function consultarSaldo(interaction) {
+  await executarComBanco(async () => {
+    const conta = obterConta(interaction.user.id);
+
+    await interaction.reply({
+      embeds: [
+        criarEmbed(
+          '💶 O TEU SALDO',
+          `**Titular:** ${interaction.user}\n\n` +
+          `**Saldo disponível:** ${conta.saldo.toLocaleString('pt-PT')}€`,
+          '#168653'
+        )
+      ],
+      ephemeral: true
+    });
+  });
+}
+
+// =====================================
+// TRANSFERÊNCIAS
+// =====================================
+
+async function abrirTransferencia(interaction) {
+  const modal = new ModalBuilder()
+    .setCustomId('banco_modal_transferir')
+    .setTitle('Transferência bancária');
+
+  const destinatario = new TextInputBuilder()
+    .setCustomId('destinatario')
+    .setLabel('ID ou menção do destinatário')
+    .setPlaceholder('Ex.: 123456789012345678')
+    .setStyle(TextInputStyle.Short)
+    .setRequired(true)
+    .setMaxLength(30);
+
+  const valor = new TextInputBuilder()
+    .setCustomId('valor')
+    .setLabel('Valor a transferir (€)')
+    .setPlaceholder('Ex.: 500')
+    .setStyle(TextInputStyle.Short)
+    .setRequired(true)
+    .setMaxLength(15);
+
+  modal.addComponents(
+    new ActionRowBuilder().addComponents(destinatario),
+    new ActionRowBuilder().addComponents(valor)
+  );
+
+  await interaction.showModal(modal);
+}
+
+async function processarTransferencia(interaction) {
+  const texto = interaction.fields.getTextInputValue('destinatario').trim();
+  const valorTexto = interaction.fields.getTextInputValue('valor').trim();
+
+  const idDestinatario = texto.replace(/[<@!>]/g, '');
+
+  if (!/^\d{17,20}$/.test(idDestinatario)) {
+    return interaction.reply({
+      content: 'Indica um ID ou uma menção válida.',
+      ephemeral: true
+    });
+  }
+
+  const valor = Number(valorTexto);
+
+  if (!Number.isSafeInteger(valor) || valor <= 0) {
+    return interaction.reply({
+      content: 'Indica um valor inteiro válido superior a 0€.',
+      ephemeral: true
+    });
+  }
+
+  if (idDestinatario === interaction.user.id) {
+    return interaction.reply({
+      content: 'Não podes transferir dinheiro para ti próprio.',
+      ephemeral: true
+    });
+  }
+
+  const destinatario = await client.users.fetch(idDestinatario).catch(() => null);
+
+  if (!destinatario || destinatario.bot) {
+    return interaction.reply({
+      content: 'Não encontrei um membro válido para receber o dinheiro.',
+      ephemeral: true
+    });
+  }
+
+  await executarComBanco(async () => {
+    const origem = obterConta(interaction.user.id);
+    const destino = obterConta(destinatario.id);
+
+    if (origem.saldo < valor) {
+      return interaction.reply({
+        content: '❌ Não tens saldo suficiente para essa transferência.',
+        ephemeral: true
+      });
+    }
+
+    const copia = JSON.stringify(banco);
+
+    origem.saldo -= valor;
+    destino.saldo += valor;
+
+    registarTransacao(
+      'Transferência',
+      interaction.user.id,
+      destinatario.id,
+      valor,
+      'Transferência entre membros'
+    );
+
+    try {
+      await guardarAlteracao();
+    } catch (error) {
+      banco = JSON.parse(copia);
+      throw error;
+    }
+
+    await interaction.reply({
+      embeds: [
+        criarEmbed(
+          '✅ TRANSFERÊNCIA CONCLUÍDA',
+          `**Destinatário:** ${destinatario}\n` +
+          `**Valor:** ${valor.toLocaleString('pt-PT')}€\n\n` +
+          `**Saldo restante:** ${origem.saldo.toLocaleString('pt-PT')}€`,
+          '#168653'
+        )
+      ],
+      ephemeral: true
+    });
+  });
+}
+
+// =====================================
+// TRABALHAR E RECEBER SALÁRIO
+// =====================================
+
+async function trabalhar(interaction) {
+  await executarComBanco(async () => {
+    const membro = await interaction.guild.members.fetch(interaction.user.id);
+
+    const cargosElegiveis = salarios
+      .filter(salario => membro.roles.cache.has(salario.id))
+      .sort((a, b) => b.valor - a.valor);
+
+    if (cargosElegiveis.length === 0) {
+      return interaction.reply({
+        content: '❌ Não tens nenhum cargo com salário associado.',
+        ephemeral: true
+      });
+    }
+
+    const salario = cargosElegiveis[0];
+    const conta = obterConta(interaction.user.id);
+    const agora = Date.now();
+
+    const tempoRestante = conta.ultimoSalario + INTERVALO_SALARIO - agora;
+
+    if (tempoRestante > 0) {
+      const horas = Math.floor(tempoRestante / 3600000);
+      const minutos = Math.ceil((tempoRestante % 3600000) / 60000);
+
+      return interaction.reply({
+        content: `⏳ Já recebeste o teu salário. Volta daqui a **${horas}h ${minutos}min**.`,
+        ephemeral: true
+      });
+    }
+
+    const copia = JSON.stringify(banco);
+
+    conta.saldo += salario.valor;
+    conta.ultimoSalario = agora;
+
+    registarTransacao(
+      'Salário',
+      'BANCO',
+      interaction.user.id,
+      salario.valor,
+      `Salário de ${salario.nome}`
+    );
+
+    try {
+      await guardarAlteracao();
+    } catch (error) {
+      banco = JSON.parse(copia);
+      throw error;
+    }
+
+    await interaction.reply({
+      embeds: [
+        criarEmbed(
+          '💼 SALÁRIO RECEBIDO',
+          `**Cargo:** ${salario.nome}\n` +
+          `**Salário:** ${salario.valor.toLocaleString('pt-PT')}€\n\n` +
+          `**Novo saldo:** ${conta.saldo.toLocaleString('pt-PT')}€\n\n` +
+          'Podes voltar a receber o salário daqui a 36 horas.',
+          '#168653'
+        )
+      ],
+      ephemeral: true
+    });
+  });
+}
+
+// =====================================
+// HISTÓRICO
+// =====================================
+
+async function consultarHistorico(interaction) {
+  await executarComBanco(async () => {
+    const registos = banco.transacoes
+      .filter(t =>
+        t.origem === interaction.user.id ||
+        t.destino === interaction.user.id
+      )
+      .slice(0, 10);
+
+    if (registos.length === 0) {
+      return interaction.reply({
+        content: 'Ainda não tens transações registadas.',
+        ephemeral: true
+      });
+    }
+
+    const descricao = registos.map(t => {
+      const data = new Date(t.data).toLocaleString('pt-PT');
+
+      let sinal = '';
+      if (t.destino === interaction.user.id) sinal = '+';
+      if (t.origem === interaction.user.id) sinal = '-';
+
+      return `**${t.tipo}** — ${sinal}${t.valor.toLocaleString('pt-PT')}€\n` +
+        `${t.descricao}\n` +
+        `<t:${Math.floor(new Date(t.data).getTime() / 1000)}:R>`;
+    }).join('\n\n');
+
+    await interaction.reply({
+      embeds: [
+        criarEmbed('📜 HISTÓRICO BANCÁRIO', descricao)
+      ],
+      ephemeral: true
+    });
+  });
+}
+
+// =====================================
 // EVENTO DE INTERAÇÕES
 // =====================================
 
@@ -426,8 +885,26 @@ client.on('interactionCreate', async interaction => {
     }
 
     if (interaction.isButton()) {
-      if (interaction.customId === 'pedir_atualizacao') {
-        await abrirFormulario(interaction);
+      switch (interaction.customId) {
+        case 'pedir_atualizacao':
+          await abrirFormulario(interaction);
+          break;
+
+        case 'banco_saldo':
+          await consultarSaldo(interaction);
+          break;
+
+        case 'banco_transferir':
+          await abrirTransferencia(interaction);
+          break;
+
+        case 'banco_trabalhar':
+          await trabalhar(interaction);
+          break;
+
+        case 'banco_historico':
+          await consultarHistorico(interaction);
+          break;
       }
       return;
     }
@@ -435,6 +912,10 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isModalSubmit()) {
       if (interaction.customId === 'formulario_atualizacao') {
         await receberPedido(interaction);
+      }
+
+      if (interaction.customId === 'banco_modal_transferir') {
+        await processarTransferencia(interaction);
       }
       return;
     }
@@ -444,25 +925,19 @@ client.on('interactionCreate', async interaction => {
     switch (interaction.commandName) {
       case 'regras':
         await interaction.reply({
-          embeds: [
-            criarEmbed('📜 REGRAS DE ROLEPLAY', regrasRP)
-          ]
+          embeds: [criarEmbed('📜 REGRAS DE ROLEPLAY', regrasRP)]
         });
         break;
 
       case 'regras-discord':
         await interaction.reply({
-          embeds: [
-            criarEmbed('📜 REGRAS DO DISCORD', regrasDiscord)
-          ]
+          embeds: [criarEmbed('📜 REGRAS DO DISCORD', regrasDiscord)]
         });
         break;
 
       case 'regras-assaltos':
         await interaction.reply({
-          embeds: [
-            criarEmbed('🚨 REGRAS DE ASSALTOS', regrasAssaltos)
-          ]
+          embeds: [criarEmbed('🚨 REGRAS DE ASSALTOS', regrasAssaltos)]
         });
         break;
 
@@ -473,13 +948,17 @@ client.on('interactionCreate', async interaction => {
       case 'painel':
         await publicarPainel(interaction);
         break;
+
+      case 'banco':
+        await publicarBanco(interaction);
+        break;
     }
   } catch (error) {
     console.error('Erro ao executar interação:', error);
 
     if (interaction.isRepliable()) {
       const resposta = {
-        content: 'Ocorreu um erro ao executar esta ação. Tenta novamente.',
+        content: 'Ocorreu um erro. A operação não foi concluída. A equipa técnica foi avisada.',
         ephemeral: true
       };
 
@@ -506,15 +985,16 @@ client.on('error', error => {
 });
 
 // =====================================
-// REGISTAR COMANDOS E INICIAR
+// INICIAR BOT
 // =====================================
 
 async function iniciarBot() {
   if (!TOKEN || !CLIENT_ID || !GUILD_ID) {
-    throw new Error(
-      'Faltam variáveis: DISCORD_TOKEN, CLIENT_ID ou GUILD_ID.'
-    );
+    throw new Error('Faltam variáveis de configuração do Discord.');
   }
+
+  console.log('A carregar o banco...');
+  await carregarBanco();
 
   console.log('A registar os comandos...');
 
