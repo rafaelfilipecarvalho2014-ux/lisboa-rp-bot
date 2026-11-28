@@ -1,4 +1,18 @@
 {
-  "membros": {},
-  "transacoes": []
+  "membros": {
+    "1472963561411051753": {
+      "saldo": 5000,
+      "ultimoSalario": 1795903945145
+    }
+  },
+  "transacoes": [
+    {
+      "tipo": "Salário",
+      "origem": "BANCO",
+      "destino": "1472963561411051753",
+      "valor": 5000,
+      "descricao": "Salário de Tenente-General",
+      "data": "2026-11-28T22:12:25.145Z"
+    }
+  ]
 }
