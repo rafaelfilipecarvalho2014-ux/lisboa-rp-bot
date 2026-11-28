@@ -1,5 +1,4 @@
 
-
 const {
   Client,
   GatewayIntentBits,
@@ -20,7 +19,7 @@ const comandos = [
   },
   {
     name: 'regras',
-    description: 'Mostra as regras do Lisboa RP'
+    description: 'Mostra as regras gerais de Roleplay'
   }
 ];
 
@@ -48,10 +47,19 @@ client.once('ready', async () => {
 client.on('interactionCreate', async interaction => {
   if (!interaction.isChatInputCommand()) return;
 
-  if 
-if (interaction.commandName === 'regras') {
-  await interaction.reply({
-    content: `📜 **REGRAS GERAIS — ROLEPLAY | LISBOA RP**
+  if (interaction.commandName === 'ajuda') {
+    await interaction.reply({
+      content:
+        '🇵🇹 **LISBOA RP | AJUDA**\n\n' +
+        '`/ajuda` — Mostra os comandos disponíveis.\n' +
+        '`/regras` — Mostra as regras gerais de Roleplay.\n\n' +
+        'Mais comandos serão adicionados em breve!'
+    });
+  }
+
+  if (interaction.commandName === 'regras') {
+    await interaction.reply({
+      content: `📜 **REGRAS GERAIS — ROLEPLAY | LISBOA RP**
 
 **1. Respeito e bom senso**
 - Respeita todos os jogadores e membros da staff.
@@ -96,5 +104,8 @@ if (interaction.commandName === 'regras') {
 ⚠️ O incumprimento destas regras poderá resultar em sanções aplicadas pela equipa de Staff.
 
 🇵🇹 **LISBOA RP — A tua cidade, a tua história.**`
-  });
-}
+    });
+  }
+});
+
+client.login(process.env.DISCORD_TOKEN);
