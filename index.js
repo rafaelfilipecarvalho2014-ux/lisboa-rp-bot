@@ -57,6 +57,61 @@ client.on('interactionCreate', async interaction => {
         '`/ajuda` — Mostra os comandos disponíveis.\n' +
         '`/regras` — Mostra as regras gerais de Roleplay.\n\n' +
         'Mais comandos serão adicionados em breve!'
+     if (interaction.commandName === 'regras-discord') {
+    await interaction.reply({
+      content: `📜 **REGRAS DO DISCORD — LISBOA RP**
+
+**1. Respeito**
+- Respeita todos os membros.
+- Não são permitidos insultos, assédio ou discriminação.
+
+**2. Spam e Flood**
+- Não envies mensagens, emojis, imagens ou menções repetidamente.
+- Evita o uso excessivo de comandos.
+
+**3. Conteúdo Proibido**
+- Não são permitidos conteúdos NSFW, violência gráfica ou conteúdos ilegais.
+- Não partilhes links suspeitos, vírus ou conteúdos maliciosos.
+
+**4. Divulgação**
+- Não divulgues outros servidores, comunidades ou serviços sem autorização da Staff.
+- É proibida a publicidade por mensagens privadas.
+
+**5. Utilização dos Canais**
+- Utiliza cada canal para a sua finalidade.
+- Respeita a organização do servidor.
+
+**6. Menções**
+- Não abuses das menções a @everyone, @here ou à Staff.
+
+**7. Nomes e Perfis**
+- Não utilizes nomes, avatares ou estados ofensivos.
+- Não te faças passar por membros da Staff.
+
+**8. Roleplay**
+- Não utilizes informações OOC dentro do RP.
+- Discute assuntos de RP nos canais apropriados.
+
+**9. Staff**
+- Respeita as decisões da equipa de moderação.
+- Utiliza os tickets para esclarecer discordâncias.
+
+**10. Bugs e Exploits**
+- Não abuses de bugs ou vantagens injustas.
+- Comunica os problemas à Staff.
+
+**11. Privacidade**
+- Não partilhes informações pessoais de outros membros sem autorização.
+
+**12. Bom Senso**
+- Contribui para uma comunidade saudável.
+- A Staff poderá intervir em situações não previstas nestas regras.
+
+⚠️ O incumprimento destas regras poderá resultar em sanções.
+
+🇵🇹 **LISBOA RP — A tua cidade, a tua história.**`
+    });
+  }
     });
   }
 
