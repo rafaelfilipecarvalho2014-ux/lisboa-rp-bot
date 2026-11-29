@@ -1,3 +1,4 @@
+
 const {
   Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder,
   EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle,
@@ -5,7 +6,10 @@ const {
   UserSelectMenuBuilder, PermissionFlagsBits, ChannelType
 } = require('discord.js');
 
+// =====================================
 // CONFIGURAÇÕES
+// =====================================
+
 const TOKEN = process.env.DISCORD_TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID;
 const GUILD_ID = process.env.GUILD_ID;
@@ -18,10 +22,13 @@ const CANAL_ENTRADAS_SAIDAS = '1547754552927854668';
 const CANAL_LOGS_SEGURANCA = '1549504963938623610';
 
 const FICHEIRO_BANCO = 'data/banco.json';
+const FICHEIRO_CARTOES = 'data/cartoes.json';
+
 const INTERVALO_SALARIO = 36 * 60 * 60 * 1000;
 
 const CARGO_FUNDADOR = '1547754552370135185';
 const CARGO_SUB_FUNDADOR = '1547754552370135184';
+const CARGO_STAFF = '1547754552361754659';
 
 const ESCRITORIOS = [
   '1547754553552797731',
@@ -38,7 +45,10 @@ const client = new Client({
   ]
 });
 
+// =====================================
 // SALÁRIOS
+// =====================================
+
 const salarios = [
   { nome: 'Presidente', id: '1547754552332132412', valor: 7000 },
   { nome: 'Comandante-Geral da GNR', id: '1547754552311418906', valor: 5000 },
@@ -53,7 +63,10 @@ const salarios = [
   { nome: 'Civil', id: '1547754552172879914', valor: 1200 }
 ];
 
+// =====================================
 // MULTAS
+// =====================================
+
 const infracoesBase = [
   { nome: 'Excesso de velocidade', valor: 120 },
   { nome: 'Condução perigosa', valor: 250 },
@@ -103,6 +116,7 @@ const situacoes = [
 ];
 
 const multas = [];
+
 for (const infracao of infracoesBase) {
   for (const situacao of situacoes) {
     multas.push({
@@ -112,7 +126,10 @@ for (const infracao of infracoesBase) {
   }
 }
 
+// =====================================
 // REGRAS
+// =====================================
+
 const regrasRP = [
   '**1. Respeito:** respeita todos os jogadores.',
   '**2. Meta Gaming (MG):** não uses informações de fora do RP.',
@@ -156,7 +173,10 @@ const regrasAssaltos = [
   '**12.** Não realizes assaltos em zonas protegidas.'
 ].join('\n');
 
+// =====================================
 // EMBEDS
+// =====================================
+
 function criarEmbed(titulo, descricao, cor = '#202735') {
   return new EmbedBuilder()
     .setColor(cor)
@@ -166,7 +186,10 @@ function criarEmbed(titulo, descricao, cor = '#202735') {
     .setTimestamp();
 }
 
+// =====================================
 // MEGA MODO DE SEGURANÇA
+// =====================================
+
 const seguranca = {
   ativo: true,
   antiSpam: true,
@@ -236,6 +259,7 @@ function criarPainelSeguranca() {
 async function registarIncidente(guild, titulo, descricao, cor = '#D83C3E') {
   try {
     const canal = await guild.channels.fetch(CANAL_LOGS_SEGURANCA).catch(() => null);
+
     if (!canal || !canal.isTextBased()) {
       console.error('Canal de logs de segurança não encontrado.');
       return;
@@ -312,8 +336,10 @@ async function tratarMensagemSeguranca(message) {
       );
 
       const ultimoAviso = avisosRecentes.get(id) || 0;
+
       if (agora - ultimoAviso > 15000) {
         avisosRecentes.set(id, agora);
+
         await message.channel.send({
           content: `${message.author}, abranda o ritmo das mensagens para evitar spam.`,
           allowedMentions: { users: [id] }
@@ -331,32 +357,112 @@ client.on('messageCreate', async message => {
   }
 });
 
+// =====================================
 // COMANDOS SLASH
+// =====================================
+
 const comandos = [
-  new SlashCommandBuilder().setName('regras').setDescription('Mostra as regras de roleplay'),
-  new SlashCommandBuilder().setName('regras-discord').setDescription('Mostra as regras do Discord'),
-  new SlashCommandBuilder().setName('regras-assaltos').setDescription('Mostra as regras dos assaltos'),
+  new SlashCommandBuilder()
+    .setName('regras')
+    .setDescription('Mostra as regras de roleplay'),
+
+  new SlashCommandBuilder()
+    .setName('regras-discord')
+    .setDescription('Mostra as regras do Discord'),
+
+  new SlashCommandBuilder()
+    .setName('regras-assaltos')
+    .setDescription('Mostra as regras dos assaltos'),
 
   new SlashCommandBuilder()
     .setName('multar')
     .setDescription('Passa uma multa a um membro')
-    .addUserOption(o => o.setName('membro').setDescription('Membro que vai receber a multa').setRequired(true))
-    .addStringOption(o => o.setName('infracao').setDescription('Pesquisa a infração').setRequired(true).setAutocomplete(true))
-    .addStringOption(o => o.setName('observacoes').setDescription('Observações adicionais').setRequired(false).setMaxLength(500)),
+    .addUserOption(o =>
+      o.setName('membro')
+        .setDescription('Membro que vai receber a multa')
+        .setRequired(true)
+    )
+    .addStringOption(o =>
+      o.setName('infracao')
+        .setDescription('Pesquisa a infração')
+        .setRequired(true)
+        .setAutocomplete(true)
+    )
+    .addStringOption(o =>
+      o.setName('observacoes')
+        .setDescription('Observações adicionais')
+        .setRequired(false)
+        .setMaxLength(500)
+    ),
 
-  new SlashCommandBuilder().setName('painel').setDescription('Publica a Central de Serviços do Lisboa RP'),
-  new SlashCommandBuilder().setName('banco').setDescription('Publica o painel bancário').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-  new SlashCommandBuilder().setName('configurar-escritorios').setDescription('Configura as permissões dos escritórios').setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
-  new SlashCommandBuilder().setName('seguranca').setDescription('Abre o painel de segurança do Lisboa RP')
+  new SlashCommandBuilder()
+    .setName('painel')
+    .setDescription('Publica a Central de Serviços do Lisboa RP'),
+
+  new SlashCommandBuilder()
+    .setName('banco')
+    .setDescription('Publica o painel bancário')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+
+  new SlashCommandBuilder()
+    .setName('configurar-escritorios')
+    .setDescription('Configura as permissões dos escritórios')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
+
+  new SlashCommandBuilder()
+    .setName('seguranca')
+    .setDescription('Abre o painel de segurança do Lisboa RP'),
+
+  // CARTÃO DE CIDADÃO
+  new SlashCommandBuilder()
+    .setName('emitir-cartao')
+    .setDescription('Emite um Cartão de Cidadão para um membro')
+    .addUserOption(o =>
+      o.setName('membro')
+        .setDescription('Cidadão que vai receber o cartão')
+        .setRequired(true)
+    )
+    .addStringOption(o =>
+      o.setName('nome')
+        .setDescription('Nome completo do cidadão')
+        .setRequired(true)
+        .setMaxLength(100)
+    )
+    .addStringOption(o =>
+      o.setName('nascimento')
+        .setDescription('Data de nascimento (DD/MM/AAAA)')
+        .setRequired(true)
+        .setMaxLength(10)
+    )
+    .addStringOption(o =>
+      o.setName('nacionalidade')
+        .setDescription('Nacionalidade do cidadão')
+        .setRequired(true)
+        .setMaxLength(50)
+    ),
+
+  new SlashCommandBuilder()
+    .setName('cartao')
+    .setDescription('Consulta um Cartão de Cidadão')
+    .addUserOption(o =>
+      o.setName('membro')
+        .setDescription('Membro cujo cartão pretendes consultar')
+        .setRequired(false)
+    )
 ].map(c => c.toJSON());
 
+// =====================================
 // ENTRADAS E SAÍDAS
+// =====================================
+
 async function obterCanalEntradasSaidas(guild) {
   const canal = await guild.channels.fetch(CANAL_ENTRADAS_SAIDAS).catch(() => null);
+
   if (!canal || !canal.isTextBased() || !canal.send) {
     console.error('Canal de entradas e saídas não encontrado.');
     return null;
   }
+
   return canal;
 }
 
@@ -398,6 +504,7 @@ client.on('guildMemberRemove', async member => {
     if (!canal) return;
 
     const totalMembros = member.guild.memberCount;
+
     const mensagem =
       '**ATÉ JÁ, CIDADÃO! 🇵🇹**\n\n' +
       '🌆 Um cidadão acabou de deixar o Lisboa RP.\n\n' +
@@ -422,7 +529,10 @@ client.on('guildMemberRemove', async member => {
   }
 });
 
+// =====================================
 // CONFIGURAR ESCRITÓRIOS
+// =====================================
+
 async function configurarEscritorios(interaction) {
   if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageChannels)) {
     return interaction.reply({
@@ -432,11 +542,13 @@ async function configurarEscritorios(interaction) {
   }
 
   await interaction.deferReply({ ephemeral: true });
+
   const resultados = [];
 
   for (const id of ESCRITORIOS) {
     try {
       const canal = await interaction.guild.channels.fetch(id);
+
       if (!canal || canal.type !== ChannelType.GuildVoice) {
         resultados.push(`❌ <#${id}> — Canal não encontrado ou não é de voz.`);
         continue;
@@ -467,11 +579,15 @@ async function configurarEscritorios(interaction) {
   }
 
   await interaction.editReply({
-    embeds: [criarEmbed('🏢 ESCRITÓRIOS | LISBOA RP', resultados.join('\n\n'), '#168653')]
+    embeds: [
+      criarEmbed('🏢 ESCRITÓRIOS | LISBOA RP', resultados.join('\n\n'), '#168653')
+    ]
   });
 }
-
+// =====================================
 // SISTEMA BANCÁRIO
+// =====================================
+
 let banco = { membros: {}, transacoes: [] };
 let filaBanco = Promise.resolve();
 
@@ -490,6 +606,7 @@ function validarConfiguracaoGitHub() {
 function urlFicheiroGitHub() {
   const [owner, repo] = GITHUB_REPOSITORY.split('/');
   if (!owner || !repo) throw new Error('GITHUB_REPOSITORY inválido.');
+
   return `https://api.github.com/repos/${owner}/${repo}/contents/${FICHEIRO_BANCO}`;
 }
 
@@ -516,10 +633,12 @@ async function pedidoGitHub(url, opcoes = {}) {
 
 async function carregarBanco() {
   validarConfiguracaoGitHub();
+
   const url = urlFicheiroGitHub();
 
   try {
     const dados = await pedidoGitHub(url);
+
     const conteudo = Buffer.from(
       dados.content.replace(/\n/g, ''),
       'base64'
@@ -527,8 +646,12 @@ async function carregarBanco() {
 
     const carregado = JSON.parse(conteudo);
 
-    if (!carregado || typeof carregado !== 'object' ||
-        !carregado.membros || !Array.isArray(carregado.transacoes)) {
+    if (
+      !carregado ||
+      typeof carregado !== 'object' ||
+      !carregado.membros ||
+      !Array.isArray(carregado.transacoes)
+    ) {
       throw new Error('O ficheiro do banco tem um formato inválido.');
     }
 
@@ -541,14 +664,19 @@ async function carregarBanco() {
       console.log('Novo ficheiro bancário criado.');
       return;
     }
+
     throw error;
   }
 }
 
 async function guardarBanco() {
   validarConfiguracaoGitHub();
+
   const url = urlFicheiroGitHub();
-  const conteudo = Buffer.from(JSON.stringify(banco, null, 2), 'utf8').toString('base64');
+  const conteudo = Buffer.from(
+    JSON.stringify(banco, null, 2),
+    'utf8'
+  ).toString('base64');
 
   for (let tentativa = 1; tentativa <= 3; tentativa++) {
     let sha;
@@ -571,12 +699,18 @@ async function guardarBanco() {
         method: 'PUT',
         body: JSON.stringify(corpo)
       });
+
       console.log('Banco guardado no GitHub.');
       return;
     } catch (error) {
       if (tentativa === 3) throw error;
-      if (!error.message.includes('GitHub API 409') &&
-          !error.message.includes('GitHub API 422')) throw error;
+
+      if (
+        !error.message.includes('GitHub API 409') &&
+        !error.message.includes('GitHub API 422')
+      ) {
+        throw error;
+      }
     }
   }
 
@@ -587,20 +721,298 @@ function obterConta(id) {
   if (!banco.membros[id]) {
     banco.membros[id] = { saldo: 0, ultimoSalario: 0 };
   }
+
   return banco.membros[id];
 }
 
 function registarTransacao(tipo, origem, destino, valor, descricao) {
   banco.transacoes.unshift({
-    tipo, origem, destino, valor, descricao,
+    tipo,
+    origem,
+    destino,
+    valor,
+    descricao,
     data: new Date().toISOString()
   });
+
   banco.transacoes = banco.transacoes.slice(0, 500);
 }
 
 async function guardarAlteracao() {
-  await guardarBanco(); 
-}// MULTAS
+  await guardarBanco();
+}
+
+// =====================================
+// SISTEMA DE CARTÃO DE CIDADÃO
+// =====================================
+
+let cartoes = {
+  proximoNumero: 1,
+  membros: {}
+};
+
+let filaCartoes = Promise.resolve();
+
+function executarComCartoes(funcao) {
+  const resultado = filaCartoes.then(funcao);
+  filaCartoes = resultado.catch(() => {});
+  return resultado;
+}
+
+function urlFicheiroCartoes() {
+  const [owner, repo] = GITHUB_REPOSITORY.split('/');
+
+  if (!owner || !repo) {
+    throw new Error('GITHUB_REPOSITORY inválido.');
+  }
+
+  return `https://api.github.com/repos/${owner}/${repo}/contents/${FICHEIRO_CARTOES}`;
+}
+
+async function carregarCartoes() {
+  validarConfiguracaoGitHub();
+
+  try {
+    const dados = await pedidoGitHub(urlFicheiroCartoes());
+
+    const conteudo = Buffer.from(
+      dados.content.replace(/\n/g, ''),
+      'base64'
+    ).toString('utf8');
+
+    const carregado = JSON.parse(conteudo);
+
+    if (
+      !carregado ||
+      !Number.isInteger(carregado.proximoNumero) ||
+      carregado.proximoNumero < 1 ||
+      !carregado.membros ||
+      typeof carregado.membros !== 'object'
+    ) {
+      throw new Error('O ficheiro dos cartões tem um formato inválido.');
+    }
+
+    cartoes = carregado;
+
+    console.log('Cartões de cidadão carregados com sucesso.');
+  } catch (error) {
+    if (error.message.includes('GitHub API 404')) {
+      cartoes = {
+        proximoNumero: 1,
+        membros: {}
+      };
+
+      await guardarCartoes();
+
+      console.log('Novo ficheiro de cartões criado.');
+      return;
+    }
+
+    throw error;
+  }
+}
+
+async function guardarCartoes() {
+  validarConfiguracaoGitHub();
+
+  const url = urlFicheiroCartoes();
+
+  const conteudo = Buffer.from(
+    JSON.stringify(cartoes, null, 2),
+    'utf8'
+  ).toString('base64');
+
+  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    let sha;
+
+    try {
+      const atual = await pedidoGitHub(url);
+      sha = atual.sha;
+    } catch (error) {
+      if (!error.message.includes('GitHub API 404')) {
+        throw error;
+      }
+    }
+
+    const corpo = {
+      message: 'Atualização dos cartões de cidadão Lisboa RP',
+      content: conteudo,
+      ...(sha ? { sha } : {})
+    };
+
+    try {
+      await pedidoGitHub(url, {
+        method: 'PUT',
+        body: JSON.stringify(corpo)
+      });
+
+      return;
+    } catch (error) {
+      if (tentativa === 3) throw error;
+
+      if (
+        !error.message.includes('GitHub API 409') &&
+        !error.message.includes('GitHub API 422')
+      ) {
+        throw error;
+      }
+    }
+  }
+
+  throw new Error('Não foi possível guardar os cartões.');
+}
+
+// Apenas membros com o cargo Staff podem emitir cartões.
+function podeEmitirCartao(interaction) {
+  return interaction.member?.roles?.cache?.has(CARGO_STAFF) ?? false;
+}
+
+function criarEmbedCartao(membro, cartao) {
+  return new EmbedBuilder()
+    .setColor('#1677C8')
+    .setTitle('🇵🇹 REPÚBLICA PORTUGUESA')
+    .setDescription(
+      '**LISBOA RP**\n' +
+      '## CARTÃO DE CIDADÃO\n\n' +
+      `**Nome completo:**\n${cartao.nome}\n\n` +
+      `**Número de identificação:**\n\`${cartao.numero}\`\n\n` +
+      `**Data de nascimento:**\n${cartao.nascimento}\n\n` +
+      `**Nacionalidade:**\n${cartao.nacionalidade}\n\n` +
+      `**Titular Discord:**\n${membro}\n\n` +
+      '━━━━━━━━━━━━━━━━━━━━\n' +
+      '*Documento de identificação para utilização no Lisboa RP.*'
+    )
+    .setThumbnail(
+      membro.displayAvatarURL({
+        extension: 'png',
+        size: 256
+      })
+    )
+    .setFooter({
+      text: 'LISBOA RP • DOCUMENTO DE IDENTIFICAÇÃO'
+    })
+    .setTimestamp();
+}
+
+async function emitirCartao(interaction) {
+  if (!podeEmitirCartao(interaction)) {
+    return interaction.reply({
+      content: '❌ Apenas membros com o cargo Staff podem emitir Cartões de Cidadão.',
+      ephemeral: true
+    });
+  }
+
+  const membro = interaction.options.getUser('membro');
+  const nome = interaction.options.getString('nome').trim();
+  const nascimento = interaction.options.getString('nascimento').trim();
+  const nacionalidade = interaction.options.getString('nacionalidade').trim();
+
+  if (membro.bot) {
+    return interaction.reply({
+      content: '❌ Não podes emitir um cartão para um bot.',
+      ephemeral: true
+    });
+  }
+
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(nascimento)) {
+    return interaction.reply({
+      content: '❌ A data de nascimento deve estar no formato DD/MM/AAAA.',
+      ephemeral: true
+    });
+  }
+
+  const [dia, mes, ano] = nascimento.split('/').map(Number);
+  const data = new Date(ano, mes - 1, dia);
+
+  if (
+    data.getFullYear() !== ano ||
+    data.getMonth() !== mes - 1 ||
+    data.getDate() !== dia
+  ) {
+    return interaction.reply({
+      content: '❌ A data de nascimento indicada não é válida.',
+      ephemeral: true
+    });
+  }
+
+  await interaction.deferReply({ ephemeral: true });
+
+  await executarComCartoes(async () => {
+    if (cartoes.membros[membro.id]) {
+      return interaction.editReply({
+        content:
+          `❌ ${membro} já possui um Cartão de Cidadão.\n` +
+          `Número: **${cartoes.membros[membro.id].numero}**`
+      });
+    }
+
+    const copia = JSON.stringify(cartoes);
+
+    const numero = `LR-${String(cartoes.proximoNumero).padStart(6, '0')}`;
+
+    cartoes.membros[membro.id] = {
+      numero,
+      nome,
+      nascimento,
+      nacionalidade,
+      emitidoPor: interaction.user.id,
+      dataEmissao: new Date().toISOString()
+    };
+
+    cartoes.proximoNumero++;
+
+    try {
+      await guardarCartoes();
+    } catch (error) {
+      cartoes = JSON.parse(copia);
+      throw error;
+    }
+
+    const embed = criarEmbedCartao(
+      membro,
+      cartoes.membros[membro.id]
+    );
+
+    await interaction.editReply({
+      content: `✅ Cartão de Cidadão emitido com sucesso para ${membro}.`,
+      embeds: [embed]
+    });
+
+    await registarIncidente(
+      interaction.guild,
+      '🇵🇹 Novo Cartão de Cidadão emitido',
+      `**Titular:** ${membro}\n` +
+      `**Nome:** ${nome}\n` +
+      `**Número:** ${numero}\n` +
+      `**Emitido por:** ${interaction.user}`,
+      '#1677C8'
+    );
+  });
+}
+
+async function consultarCartao(interaction) {
+  const membro = interaction.options.getUser('membro') || interaction.user;
+  const cartao = cartoes.membros[membro.id];
+
+  if (!cartao) {
+    return interaction.reply({
+      content: `❌ ${membro} ainda não possui um Cartão de Cidadão.`,
+      ephemeral: true
+    });
+  }
+
+  const embed = criarEmbedCartao(membro, cartao);
+
+  await interaction.reply({
+    embeds: [embed],
+    ephemeral: true
+  });
+}
+
+// =====================================
+// EXECUTAR MULTA
+// =====================================
+
 async function executarMulta(interaction) {
   const membro = interaction.options.getUser('membro');
   const pesquisa = interaction.options.getString('infracao');
@@ -642,7 +1054,10 @@ async function executarMulta(interaction) {
   });
 }
 
+// =====================================
 // CENTRAL DE SERVIÇOS
+// =====================================
+
 async function publicarPainel(interaction) {
   const embed = criarEmbed(
     '🏛️ LISBOA RP | CENTRAL DE SERVIÇOS',
@@ -673,7 +1088,10 @@ async function publicarPainel(interaction) {
   });
 }
 
+// =====================================
 // FORMULÁRIO DE ATUALIZAÇÃO
+// =====================================
+
 async function abrirFormulario(interaction) {
   const modal = new ModalBuilder()
     .setCustomId('formulario_atualizacao')
@@ -750,7 +1168,10 @@ async function receberPedido(interaction) {
   });
 }
 
+// =====================================
 // AUTOCOMPLETE DAS MULTAS
+// =====================================
+
 async function tratarAutocomplete(interaction) {
   const pesquisa = interaction.options.getFocused().toLowerCase();
 
@@ -765,7 +1186,10 @@ async function tratarAutocomplete(interaction) {
   await interaction.respond(resultados);
 }
 
+// =====================================
 // PAINEL BANCÁRIO
+// =====================================
+
 async function publicarBanco(interaction) {
   const embed = criarEmbed(
     '🏦 LISBOA RP | BANCO CENTRAL',
@@ -809,7 +1233,10 @@ async function publicarBanco(interaction) {
   });
 }
 
+// =====================================
 // CONSULTAR SALDO
+// =====================================
+
 async function consultarSaldo(interaction) {
   await executarComBanco(async () => {
     const conta = obterConta(interaction.user.id);
@@ -828,7 +1255,10 @@ async function consultarSaldo(interaction) {
   });
 }
 
+// =====================================
 // TRANSFERÊNCIAS
+// =====================================
+
 async function abrirTransferencia(interaction) {
   const seletor = new UserSelectMenuBuilder()
     .setCustomId('banco_selecionar_destinatario')
@@ -837,7 +1267,8 @@ async function abrirTransferencia(interaction) {
     .setMaxValues(1);
 
   await interaction.reply({
-    content: '💸 **TRANSFERÊNCIA BANCÁRIA**\n\n' +
+    content:
+      '💸 **TRANSFERÊNCIA BANCÁRIA**\n\n' +
       'Escolhe o membro do servidor para quem queres transferir dinheiro:',
     components: [new ActionRowBuilder().addComponents(seletor)],
     ephemeral: true
@@ -972,7 +1403,10 @@ async function processarTransferencia(interaction) {
   });
 }
 
+// =====================================
 // PAGAMENTO / SALÁRIO
+// =====================================
+
 async function receberPagamento(interaction) {
   await executarComBanco(async () => {
     const membro = await interaction.guild.members.fetch(interaction.user.id);
@@ -1041,7 +1475,10 @@ async function receberPagamento(interaction) {
   });
 }
 
+// =====================================
 // HISTÓRICO
+// =====================================
+
 async function consultarHistorico(interaction) {
   await executarComBanco(async () => {
     const registos = banco.transacoes
@@ -1060,6 +1497,7 @@ async function consultarHistorico(interaction) {
 
     const descricao = registos.map(t => {
       let sinal = '';
+
       if (t.destino === interaction.user.id) sinal = '+';
       if (t.origem === interaction.user.id) sinal = '-';
 
@@ -1077,7 +1515,10 @@ async function consultarHistorico(interaction) {
   });
 }
 
+// =====================================
 // EVENTO DE INTERAÇÕES
+// =====================================
+
 client.on('interactionCreate', async interaction => {
   try {
     // AUTOCOMPLETE
@@ -1102,18 +1543,23 @@ client.on('interactionCreate', async interaction => {
           case 'seguranca_master':
             seguranca.ativo = !seguranca.ativo;
             break;
+
           case 'seguranca_spam':
             seguranca.antiSpam = !seguranca.antiSpam;
             break;
+
           case 'seguranca_links':
             seguranca.antiLinks = !seguranca.antiLinks;
             break;
+
           case 'seguranca_convites':
             seguranca.antiConvites = !seguranca.antiConvites;
             break;
+
           case 'seguranca_mencoes':
             seguranca.antiMencoes = !seguranca.antiMencoes;
             break;
+
           case 'seguranca_atualizar':
             break;
         }
@@ -1128,6 +1574,7 @@ client.on('interactionCreate', async interaction => {
           `**Estado geral:** ${seguranca.ativo ? 'Ativo' : 'Desativado'}`,
           '#1677C8'
         );
+
         return;
       }
 
@@ -1135,19 +1582,24 @@ client.on('interactionCreate', async interaction => {
         case 'pedir_atualizacao':
           await abrirFormulario(interaction);
           break;
+
         case 'banco_saldo':
           await consultarSaldo(interaction);
           break;
+
         case 'banco_transferir':
           await abrirTransferencia(interaction);
           break;
+
         case 'banco_pagamento':
           await receberPagamento(interaction);
           break;
+
         case 'banco_historico':
           await consultarHistorico(interaction);
           break;
       }
+
       return;
     }
 
@@ -1168,6 +1620,7 @@ client.on('interactionCreate', async interaction => {
       if (interaction.customId.startsWith('banco_modal_transferir_')) {
         await processarTransferencia(interaction);
       }
+
       return;
     }
 
@@ -1222,6 +1675,14 @@ client.on('interactionCreate', async interaction => {
           ephemeral: true
         });
         break;
+
+      case 'emitir-cartao':
+        await emitirCartao(interaction);
+        break;
+
+      case 'cartao':
+        await consultarCartao(interaction);
+        break;
     }
   } catch (error) {
     console.error('Erro ao executar interação:', error);
@@ -1241,7 +1702,10 @@ client.on('interactionCreate', async interaction => {
   }
 });
 
+// =====================================
 // BOT ONLINE
+// =====================================
+
 client.once('clientReady', () => {
   console.log(`Bot online: ${client.user.tag}`);
   console.log(`Total de multas: ${multas.length}`);
@@ -1252,7 +1716,10 @@ client.on('error', error => {
   console.error('Erro no cliente Discord:', error);
 });
 
+// =====================================
 // INICIAR BOT
+// =====================================
+
 async function iniciarBot() {
   if (!TOKEN || !CLIENT_ID || !GUILD_ID) {
     throw new Error('Faltam variáveis de configuração do Discord.');
@@ -1261,7 +1728,11 @@ async function iniciarBot() {
   console.log('A carregar o banco...');
   await carregarBanco();
 
+  console.log('A carregar os cartões de cidadão...');
+  await carregarCartoes();
+
   console.log('A registar os comandos...');
+
   const rest = new REST({ version: '10' }).setToken(TOKEN);
 
   await rest.put(
@@ -1270,6 +1741,7 @@ async function iniciarBot() {
   );
 
   console.log('Comandos registados com sucesso!');
+
   await client.login(TOKEN);
 }
 
