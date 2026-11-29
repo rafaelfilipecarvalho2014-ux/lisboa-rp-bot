@@ -1,5 +1,5 @@
 {
-  "proximoNumero": 2,
+  "proximoNumero": 3,
   "membros": {
     "1472963561411051753": {
       "numero": "LR-000001",
@@ -8,6 +8,14 @@
       "nacionalidade": "Portuguesa",
       "emitidoPor": "1472963561411051753",
       "dataEmissao": "2026-11-29T00:13:30.486Z"
+    },
+    "1549139813255610420": {
+      "numero": "LR-000002",
+      "nome": "Bernardo",
+      "nascimento": "08/07/2001",
+      "nacionalidade": "portuguesa",
+      "emitidoPor": "1472963561411051753",
+      "dataEmissao": "2026-11-29T19:07:03.641Z"
     }
   }
 }
