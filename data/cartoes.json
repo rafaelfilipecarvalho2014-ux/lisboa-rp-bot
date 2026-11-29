@@ -1,4 +1,13 @@
 {
-  "proximoNumero": 1,
-  "membros": {}
+  "proximoNumero": 2,
+  "membros": {
+    "1472963561411051753": {
+      "numero": "LR-000001",
+      "nome": "Rafael",
+      "nascimento": "29/11/2004",
+      "nacionalidade": "Portuguesa",
+      "emitidoPor": "1472963561411051753",
+      "dataEmissao": "2026-11-29T00:13:30.486Z"
+    }
+  }
 }
